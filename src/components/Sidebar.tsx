@@ -10,7 +10,7 @@ import {
   Gem,
   Target,
   CalendarDays,
-  Briefcase,
+  Users,
   ListChecks,
   HeartPulse,
   Upload,
@@ -38,7 +38,6 @@ const NAV_ITEMS: { href: string; label: string; icon: LucideIcon; exact: boolean
   { href: "/perks", label: "Perks & Points", icon: Gem, exact: false },
   { href: "/goals", label: "Goals + Vision", icon: Target, exact: false },
   { href: "/planner", label: "Planner", icon: CalendarDays, exact: false },
-  { href: "/pipeline", label: "Job Search", icon: Briefcase, exact: false },
   { href: "/tasks", label: "Actions", icon: ListChecks, exact: false },
   { href: "/health", label: "Health", icon: HeartPulse, exact: false },
   { href: "/import", label: "Import", icon: Upload, exact: false },
@@ -53,6 +52,12 @@ const SIMULATOR_ITEMS: { href: string; label: string; icon: LucideIcon }[] = [
   { href: "/finance/investments", label: "Investments", icon: TrendingUp },
   { href: "/finance/tax", label: "Tax Center", icon: Receipt },
   { href: "/finance/calculators", label: "Calculators", icon: Calculator },
+];
+
+// Kept but rarely needed: off the main list so daily sections stay short.
+// Network = the people and companies from the 2026 job search (/pipeline).
+const OCCASIONAL_ITEMS: { href: string; label: string; icon: LucideIcon }[] = [
+  { href: "/pipeline", label: "Network", icon: Users },
 ];
 
 // Phone tab bar: the four most-used sections; everything else (Import,
@@ -163,6 +168,34 @@ export default function Sidebar() {
               );
             })}
           </div>
+          {/* Occasional sub-section */}
+          <div className="mt-2 pt-2" style={{ borderTop: "1px solid var(--glass-line)" }}>
+            <div
+              className="px-3 py-1 text-[10px] uppercase tracking-widest font-semibold"
+              style={{ color: "var(--text-muted)" }}
+            >
+              Occasional
+            </div>
+            {OCCASIONAL_ITEMS.map(({ href, label, icon: Icon }) => {
+              const active = pathname === href || pathname.startsWith(href + "/");
+              return (
+                <Link
+                  key={href}
+                  href={href}
+                  className="flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs transition-all duration-150"
+                  style={{
+                    color: active ? "var(--text-primary)" : "var(--text-muted)",
+                    background: active ? "var(--glass-bg-strong)" : "transparent",
+                    boxShadow: active ? "inset 0 0 0 1px var(--glass-line)" : "none",
+                    textDecoration: "none",
+                  }}
+                >
+                  <Icon size={14} strokeWidth={active ? 2.2 : 1.75} style={{ flexShrink: 0, color: active ? "var(--accent-cyan)" : undefined }} />
+                  <span className="font-medium">{label}</span>
+                </Link>
+              );
+            })}
+          </div>
         </nav>
 
         {/* Footer */}
@@ -220,6 +253,25 @@ export default function Sidebar() {
             <div className="text-[10.5px] font-bold uppercase tracking-wider mt-4 mb-2" style={{ color: "var(--text-muted)" }}>Simulators</div>
             <div className="grid grid-cols-3 gap-2">
               {SIMULATOR_ITEMS.map(({ href, label, icon: Icon }) => {
+                const active = isActive(href, false);
+                return (
+                  <Link key={href} href={href}
+                    className="flex flex-col items-center justify-center gap-1.5 rounded-2xl py-3 px-1 text-center"
+                    style={{
+                      background: active ? "rgba(var(--accent-rgb), 0.14)" : "var(--glass-bg)",
+                      border: "1px solid var(--glass-line)",
+                      color: active ? "var(--accent-cyan)" : "var(--text-secondary)",
+                      textDecoration: "none",
+                    }}>
+                    <Icon size={18} strokeWidth={1.9} />
+                    <span className="text-[11px] font-medium leading-tight">{label}</span>
+                  </Link>
+                );
+              })}
+            </div>
+            <div className="text-[10.5px] font-bold uppercase tracking-wider mt-4 mb-2" style={{ color: "var(--text-muted)" }}>Occasional</div>
+            <div className="grid grid-cols-3 gap-2">
+              {OCCASIONAL_ITEMS.map(({ href, label, icon: Icon }) => {
                 const active = isActive(href, false);
                 return (
                   <Link key={href} href={href}

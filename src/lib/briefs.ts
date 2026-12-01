@@ -7,8 +7,9 @@
 // routine (docs/BRIEFS_RUNNER.md). The Grok bots that used to write them were
 // retired on Nov 23, 2026; their old editions (doc_key `<date>-grok`) stay in
 // the history. Today and Jobs were retired at the same time: the Duet morning
-// brief covers Today, and the job search is over. Their rows stay in the
-// table (the DB check still allows the tab ids) but no tab shows them.
+// brief covers Today, and the job search is over. Home went too (Dec 2026):
+// no routine has written it since Oct 31. Their rows stay in the table (the
+// DB check still allows the tab ids) but no tab shows them.
 // Every tab uses the generic block list below (docs/prds/06-DAILY-BRIEFS-PROMPTS.md).
 // ───────────────────────────────────────────────────────────────────────────
 
@@ -17,7 +18,6 @@ export const BRIEF_TABS = [
   { id: 'markets', label: 'Markets', schedule: 'Weekdays ~6 AM CT (pre-market)' },
   { id: 'ai',      label: 'AI News', schedule: 'Weekdays ~6 AM CT' },
   { id: 'health',  label: 'Health',  schedule: 'Daily 5:37 AM · Sun 5:47 PM' },
-  { id: 'home',    label: 'Home',    schedule: 'Sat 8:57 AM' },
 ] as const
 
 export type BriefTab = (typeof BRIEF_TABS)[number]['id']

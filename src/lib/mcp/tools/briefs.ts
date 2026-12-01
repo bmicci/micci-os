@@ -22,7 +22,7 @@ export const briefsTools: AnyMicciTool[] = [
     name: 'micci_briefs',
     title: 'Daily briefs',
     description:
-      "Brandon's Micci Daily briefs (written by scheduled routines): money (bills due, big charges, cash), ai (AI news), health, home (claims, bills, renewals). The markets pre-market brief lives in its own table and is not returned here. Omit tab for the latest headline of every tab; pass a tab for the full latest edition (or a specific date).",
+      "Brandon's Micci Daily briefs (written by scheduled routines): money (bills due, big charges, cash), ai (AI news), health. The markets pre-market brief lives in its own table and is not returned here. Omit tab for the latest headline of every tab; pass a tab for the full latest edition (or a specific date).",
     inputSchema: z.strictObject({
       tab: z.enum(BRIEF_TABS.map(t => t.id) as [string, ...string[]]).optional().describe('Which brief; omit for all headlines'),
       date: z.iso.date().optional().describe('Edition date YYYY-MM-DD (default: latest)'),

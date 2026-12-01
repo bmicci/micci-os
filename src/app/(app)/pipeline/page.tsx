@@ -1,10 +1,16 @@
 import Link from 'next/link'
-import { Briefcase, Zap, Users, Building2 } from 'lucide-react'
-import { getPipelineData, WEEKLY_TARGETS } from '@/lib/pipeline-data'
+import { Users, Zap, Building2 } from 'lucide-react'
+import { getPipelineData } from '@/lib/pipeline-data'
+import { networkCompanies, networkPeople, touchLabel } from '@/lib/network'
 import { requireOwnerPage } from '@/lib/supabase/require-user'
 
+// Network — a light tracker for the people and companies from the 2026
+// executive search, kept for the occasional check-in now that the Schwab role
+// has started. The daily targets, submission alerts and "flood the funnel"
+// board are gone; every table and row is untouched.
+
 export const dynamic = 'force-dynamic'
-export const metadata = { title: 'Pipeline — Micci OS' }
+export const metadata = { title: 'Network — Micci OS' }
 
 const STATUS_COLORS: Record<string, string> = {
   interviewing: '#22c55e',
@@ -20,33 +26,36 @@ const STATUS_COLORS: Record<string, string> = {
 function statusChip(status: string) {
   const c = STATUS_COLORS[status] ?? '#64748b'
   return (
-    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wide"
+    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wide whitespace-nowrap"
       style={{ background: `${c}22`, color: c, border: `1px solid ${c}55` }}>
       {status.replace('_', ' ')}
     </span>
   )
 }
 
-export default async function PipelinePage() {
+export default async function NetworkPage() {
   await requireOwnerPage()
   const data = await getPipelineData()
-  const active = data.companies.filter(c => c.source === 'active_pipeline' && c.status !== 'dormant' && c.status !== 'closed')
-  const dormant = data.companies.filter(c => c.source === 'active_pipeline' && (c.status === 'dormant' || c.status === 'closed'))
-  const targets = data.companies.filter(c => c.source === 'target_list')
+  const today = new Date().toISOString().slice(0, 10)
+  const people = networkPeople(data.contacts, today)
+  const due = people.filter(p => p.due)
+  const { talking, watching } = networkCompanies(data.companies)
+  const lastTouch = data.recentTouches[0]
 
   return (
-    <div className="px-6 md:px-10 py-8 space-y-5 max-w-[1200px]">
+    <div className="px-4 md:px-10 py-8 space-y-5 max-w-[1100px]">
       {/* Header */}
       <div className="flex items-end justify-between flex-wrap gap-3">
         <div>
           <h1 className="text-3xl font-bold gradient-text mb-1 flex items-center gap-2">
-            <Briefcase size={26} className="text-[var(--accent-cyan)]" /> Executive Pipeline
+            <Users size={26} className="text-[var(--accent-cyan)]" /> Network
           </h1>
           <p className="text-[var(--text-secondary)] text-sm">
-            {active.length} in motion · {targets.length} targets · comp floor $230K base
+            {people.length} people · {data.companies.length} companies
+            {lastTouch && ` · last touch ${new Date(lastTouch.occurred_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`}
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex gap-2 flex-wrap">
           <Link href="/pipeline/log" className="text-[12px] font-bold px-4 py-2 rounded-lg"
             style={{ background: 'var(--accent-gradient)', color: '#050505', textDecoration: 'none' }}>
             <Zap size={13} className="inline mr-1 -mt-0.5" /> Log a touch
@@ -62,136 +71,78 @@ export default async function PipelinePage() {
         </div>
       </div>
 
-      {/* Prong scoreboard — current week vs targets */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        {Object.entries(WEEKLY_TARGETS).map(([prong, t]) => {
-          const wk = data.thisWeek.find(w => w.prong === prong)
-          const actual = wk?.touches ?? 0
-          const replies = wk?.replies ?? 0
-          const pct = Math.min((actual / t.target) * 100, 100)
-          const done = actual >= t.target
-          return (
-            <div key={prong} className="glass-card p-4">
-              <div className="flex items-baseline justify-between mb-1">
-                <span className="text-[11px] font-bold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>{t.label}</span>
-                <span className="text-[10px]" style={{ color: 'var(--text-muted)' }}>this week</span>
-              </div>
-              <div className="text-2xl font-extrabold" style={{ color: done ? '#22c55e' : 'var(--text-primary)' }}>
-                {actual}<span className="text-[13px] font-normal" style={{ color: 'var(--text-muted)' }}> / {t.target}</span>
-                {replies > 0 && <span className="text-[11px] ml-2 font-semibold" style={{ color: '#22c55e' }}>{replies} replies</span>}
-              </div>
-              <div className="h-1.5 rounded-full mt-2" style={{ background: 'rgba(255,255,255,0.08)' }}>
-                <div className="h-full rounded-full" style={{ width: `${pct}%`, background: done ? '#22c55e' : 'linear-gradient(90deg,#5ee6ff,#1e90ff)' }} />
-              </div>
-            </div>
-          )
-        })}
-      </div>
-
-      {/* Unreferred applications alert */}
-      {data.unreferred.length > 0 && (
-        <div className="rounded-xl p-4" style={{ background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.3)' }}>
-          <p className="text-[12px] font-bold mb-2" style={{ color: '#ef4444' }}>
-            ⚠ {data.unreferred.length} submission{data.unreferred.length > 1 ? 's' : ''} with no referral after 48h — lowest-yield state in the system
+      {/* Follow-ups due — only shown when there are some */}
+      {due.length > 0 && (
+        <div className="rounded-xl p-4" style={{ background: 'rgba(245,158,11,0.08)', border: '1px solid rgba(245,158,11,0.3)' }}>
+          <p className="text-[12px] font-bold mb-2" style={{ color: '#f59e0b' }}>
+            {due.length} follow-up{due.length > 1 ? 's' : ''} due
           </p>
-          {data.unreferred.map(u => (
-            <div key={u.id} className="text-[12px] py-1" style={{ color: u.age_days > 5 ? '#ef4444' : '#f59e0b' }}>
-              {u.company} — {u.title} · submitted {u.age_days}d ago
+          {due.map(p => (
+            <div key={p.id} className="text-[12px] py-0.5" style={{ color: 'var(--text-secondary)' }}>
+              {p.name}{p.company_name && ` · ${p.company_name}`} · due {p.next_touch}
             </div>
           ))}
         </div>
       )}
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-start">
-        {/* Active pipeline */}
+        {/* People */}
         <div className="lg:col-span-2 glass-card p-5">
-          <h3 className="text-[13px] font-bold mb-3" style={{ color: 'var(--text-primary)' }}>
-            🔥 In Motion — {active.length} threads
-          </h3>
-          <div className="space-y-1.5">
-            {active.map(c => (
-              <Link key={c.id} href={`/pipeline/companies/${c.id}`}
-                className="flex items-center gap-3 py-2.5 px-3 rounded-lg hover:bg-white/[0.04] transition-colors"
-                style={{ border: '1px solid rgba(255,255,255,0.06)', textDecoration: 'none' }}>
-                <span className="text-[13px] font-semibold flex-1 truncate" style={{ color: 'var(--text-primary)' }}>
-                  {c.name}
-                  {c.priority === 1 && <span className="ml-2 text-[10px] font-bold" style={{ color: '#f59e0b' }}>P1</span>}
-                </span>
-                <span className="text-[11px] truncate hidden sm:block max-w-[280px]" style={{ color: 'var(--text-muted)' }}>
-                  {(c.notes ?? '').split('.')[0]}
-                </span>
-                {statusChip(c.status)}
-              </Link>
-            ))}
-          </div>
-          {dormant.length > 0 && (
-            <p className="text-[11px] mt-3" style={{ color: 'var(--text-muted)' }}>
-              + {dormant.length} dormant ({dormant.map(d => d.name).join(', ')}) — re-approach only with new information
-            </p>
-          )}
-        </div>
-
-        {/* Follow-up queue */}
-        <div className="glass-card p-5">
-          <h3 className="text-[13px] font-bold mb-3" style={{ color: 'var(--text-primary)' }}>
-            📞 Follow-Up Queue
-          </h3>
-          {data.followUps.length === 0 ? (
-            <p className="text-[12px]" style={{ color: 'var(--text-muted)' }}>
-              Nothing due. Set <code>next_touch</code> dates on contacts to build the queue.
-            </p>
+          <h3 className="text-[13px] font-bold mb-3" style={{ color: 'var(--text-primary)' }}>People</h3>
+          {people.length === 0 ? (
+            <p className="text-[12px]" style={{ color: 'var(--text-muted)' }}>No contacts yet.</p>
           ) : (
-            data.followUps.map(c => (
-              <div key={c.id} className="py-2" style={{ borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
-                <div className="text-[12.5px] font-semibold" style={{ color: 'var(--text-primary)' }}>
-                  {c.name} <span style={{ color: '#f59e0b' }}>{'★'.repeat(c.warmth ?? 0)}</span>
-                </div>
-                <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
-                  {c.company_name} · due {c.next_touch}
-                </div>
-              </div>
-            ))
-          )}
-          <div className="mt-4 pt-3" style={{ borderTop: '1px solid rgba(255,255,255,0.08)' }}>
-            <h4 className="text-[11px] font-bold uppercase tracking-wider mb-2" style={{ color: 'var(--text-muted)' }}>Recent touches</h4>
-            {data.recentTouches.slice(0, 5).map(t => (
-              <div key={t.id} className="text-[11px] py-1" style={{ color: 'var(--text-secondary)' }}>
-                <span className="font-semibold" style={{ color: 'var(--accent-cyan)' }}>{t.prong}</span>
-                {' '}· {new Date(t.occurred_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
-                {t.got_reply && <span style={{ color: '#22c55e' }}> · replied</span>}
-                {t.summary && <span> — {t.summary.slice(0, 60)}</span>}
-              </div>
-            ))}
-            {data.recentTouches.length === 0 && (
-              <p className="text-[11px]" style={{ color: 'var(--text-muted)' }}>No touches logged yet — hit &ldquo;Log a touch.&rdquo;</p>
-            )}
-          </div>
-        </div>
-      </div>
-
-      {/* Tier board (targets) */}
-      <div className="glass-card p-5">
-        <h3 className="text-[13px] font-bold mb-3" style={{ color: 'var(--text-primary)' }}>
-          🎯 Target List — flood the funnel
-        </h3>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          {[1, 2, 3].map(tier => (
-            <div key={tier}>
-              <h4 className="text-[11px] font-bold uppercase tracking-wider mb-2" style={{ color: 'var(--text-muted)' }}>
-                Tier {tier}
-              </h4>
-              {targets.filter(c => c.tier === tier).map(c => (
-                <Link key={c.id} href={`/pipeline/companies/${c.id}`}
-                  className="flex items-center justify-between gap-2 py-1.5 px-2 rounded hover:bg-white/[0.04]"
-                  style={{ textDecoration: 'none' }}>
-                  <span className="text-[12px] truncate" style={{ color: 'var(--text-secondary)' }}>
-                    {c.name}{c.greenfield && <span title="greenfield build-out" className="ml-1">🌱</span>}
+            <div className="space-y-1">
+              {people.map(p => (
+                <div key={p.id} className="flex items-center gap-3 py-2 px-3 rounded-lg"
+                  style={{ border: '1px solid rgba(255,255,255,0.06)' }}>
+                  <div className="flex-1 min-w-0">
+                    <div className="text-[13px] font-semibold truncate" style={{ color: 'var(--text-primary)' }}>
+                      {p.name}
+                      {(p.warmth ?? 0) > 0 && <span className="ml-1.5 text-[11px]" style={{ color: '#f59e0b' }}>{'★'.repeat(p.warmth ?? 0)}</span>}
+                    </div>
+                    <div className="text-[11px] truncate" style={{ color: 'var(--text-muted)' }}>
+                      {[p.title, p.company_name].filter(Boolean).join(' · ') || '—'}
+                    </div>
+                  </div>
+                  <span className="text-[11px] font-mono whitespace-nowrap"
+                    style={{ color: p.quiet ? 'var(--text-muted)' : 'var(--text-secondary)' }}
+                    title={p.last_touch ?? 'no touch logged'}>
+                    {touchLabel(p.days_since_touch)}
                   </span>
-                  {statusChip(c.status)}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Companies */}
+        <div className="glass-card p-5">
+          <h3 className="text-[13px] font-bold mb-3" style={{ color: 'var(--text-primary)' }}>Still talking</h3>
+          {talking.length === 0 ? (
+            <p className="text-[12px] mb-2" style={{ color: 'var(--text-muted)' }}>No open conversations.</p>
+          ) : talking.map(c => (
+            <Link key={c.id} href={`/pipeline/companies/${c.id}`}
+              className="flex items-center justify-between gap-2 py-1.5 px-2 rounded hover:bg-white/[0.04]"
+              style={{ textDecoration: 'none' }}>
+              <span className="text-[12px] truncate" style={{ color: 'var(--text-secondary)' }}>{c.name}</span>
+              {statusChip(c.status)}
+            </Link>
+          ))}
+          <details className="mt-3 pt-3" style={{ borderTop: '1px solid rgba(255,255,255,0.08)' }}>
+            <summary className="text-[11px] font-bold uppercase tracking-wider cursor-pointer" style={{ color: 'var(--text-muted)' }}>
+              Watch list · {watching.length}
+            </summary>
+            <div className="mt-2">
+              {watching.map(c => (
+                <Link key={c.id} href={`/pipeline/companies/${c.id}`}
+                  className="block text-[12px] py-1 px-2 rounded truncate hover:bg-white/[0.04]"
+                  style={{ color: 'var(--text-secondary)', textDecoration: 'none' }}>
+                  {c.name}
                 </Link>
               ))}
             </div>
-          ))}
+          </details>
         </div>
       </div>
     </div>
