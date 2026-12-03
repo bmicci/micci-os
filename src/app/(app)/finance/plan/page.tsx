@@ -2,6 +2,7 @@ import MasterPlanClient from '@/components/financial/masterPlan/MasterPlanClient
 import { Card } from '@/components/financial/calculators/ui'
 import { getFinancialData } from '@/lib/financial-data-service'
 import { parseMasterPlan, type LiveDebt } from '@/lib/finance/masterPlan'
+import { generatePaydays } from '@/lib/finance/cashflowPlan'
 import { requireOwnerPage } from '@/lib/supabase/require-user'
 import { createServiceClient } from '@/lib/supabase/server'
 
@@ -42,10 +43,16 @@ export default async function MasterPlanPage() {
     source: d.source, asOf: d.asOf, stale: d.stale,
   }))
 
+  // Paydays for the promo countdown: the accepted job's schedule, a year out.
+  const job = data.offers.find(o => o.offer.status === 'accepted')?.offer ?? null
+  const yearOut = new Date(Date.parse(today + 'T12:00:00Z') + 400 * 86_400_000).toISOString().slice(0, 10)
+  const paydays = job ? generatePaydays(job.firstPayday, job.payFrequency, yearOut).filter(d => d >= today) : []
+
   return (
     <div className="px-4 py-6 md:px-6 max-w-6xl mx-auto pb-24 md:pb-6">
       <MasterPlanClient plan={plan} version={String(raw?.version ?? '')} asOf={String(raw?.as_of ?? plan.start.date)} debts={debts}
-        cash={{ checking: data.assets.cash ?? null, savings: data.assets.savings ?? null }} today={today} />
+        cash={{ checking: data.assets.cash ?? null, savings: data.assets.savings ?? null }} today={today}
+        promos={data.promos} paydays={paydays} />
     </div>
   )
 }

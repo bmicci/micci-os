@@ -21,7 +21,7 @@ This is NOT a greenfield build. Every section below is built and live. Do not sc
 | `/dashboard` | Command center summary | ✅ live |
 | `/today` | Daily log: top 3 actions, evening check-in + streak, money today (next payday, bills due this week), this morning's briefs. Reads only; logic in `src/lib/today.ts` | ✅ live |
 | `/financial` | 8-tab financial dashboard (Overview · Cash Flow · Spending · HELOC Plan · Debt Payoff · Subscriptions · Investments · Net Worth) | ✅ live from Supabase |
-| `/finance/*` | Simulators: paycheck, heloc, cashflow, scenarios, investments, tax, calculators; `/finance/plan` Master Plan (plan vs live balances, cash ledger, card payoff tracker) | ✅ live |
+| `/finance/*` | Simulators: paycheck, heloc, cashflow, scenarios, investments, tax, calculators; `/finance/plan` Master Plan (0% promo countdown from live `promo_deadlines`, plan vs live balances, cash ledger, card payoff tracker) | ✅ live |
 | `/perks` | Amex credits + MR points tracker (auto-rolling periods) | ✅ live |
 | `/goals` | Goals + Vision (480 goals, Foundation tab, in-place editing) | ✅ live |
 | `/planner` | Live date-driven week + archived Battle Plan | ✅ live |
