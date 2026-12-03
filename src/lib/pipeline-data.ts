@@ -1,4 +1,5 @@
-// Executive search pipeline — server-side data service (spec: dfwtargetlist.md).
+// Network (formerly the executive search pipeline) — server-side data service.
+// Tables keep their original names (spec: dfwtargetlist.md).
 // All reads go through the service client; tables are RLS-locked with no
 // policies (single-tenant, server-only access).
 
@@ -63,53 +64,31 @@ export interface Touchpoint {
   summary: string | null
 }
 
-export interface UnreferredApp {
-  id: string
-  title: string
-  company: string
-  submitted_at: string
-  age_days: number
-}
-
-export interface WeekProng {
-  prong: string
-  touches: number
-  replies: number
-}
-
 export interface PipelineData {
   companies: PipelineCompany[]
   contacts: PipelineContact[]
   reqs: PipelineReq[]
-  thisWeek: WeekProng[]
-  unreferred: UnreferredApp[]
   followUps: PipelineContact[]
   recentTouches: Touchpoint[]
 }
 
 const EMPTY: PipelineData = {
-  companies: [], contacts: [], reqs: [], thisWeek: [], unreferred: [], followUps: [], recentTouches: [],
+  companies: [], contacts: [], reqs: [], followUps: [], recentTouches: [],
 }
 
-/* eslint-disable @typescript-eslint/no-explicit-any */
 export async function getPipelineData(): Promise<PipelineData> {
   const supabase = createServiceClient()
   if (!supabase) return EMPTY
 
-  const monday = new Date()
-  monday.setHours(0, 0, 0, 0)
-  monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7)) // ISO week start
   const today = new Date().toISOString().slice(0, 10)
 
-  const [companiesRes, contactsRes, reqsRes, weekTouchesRes, unreferredRes, touchesRes] = await Promise.all([
+  const [companiesRes, contactsRes, reqsRes, touchesRes] = await Promise.all([
     supabase.from('target_company').select('*')
       .order('source', { ascending: true }) // active_pipeline first
       .order('priority', { ascending: true })
       .order('name', { ascending: true }),
     supabase.from('contact').select('*'),
     supabase.from('requisition').select('*').eq('archived', false).order('fit_score', { ascending: false }),
-    supabase.from('touchpoint').select('prong, got_reply').gte('occurred_at', monday.toISOString()),
-    supabase.from('unreferred_applications').select('*'),
     supabase.from('touchpoint').select('*').order('occurred_at', { ascending: false }).limit(20),
   ])
 
@@ -121,25 +100,6 @@ export async function getPipelineData(): Promise<PipelineData> {
     company_name: c.company_id ? companyName.get(c.company_id) ?? null : null,
   }))
 
-  // Current-week scoreboard, aggregated in code (simpler than the SQL view
-  // for a single week and avoids date_trunc timezone questions)
-  const weekMap = new Map<string, { touches: number; replies: number }>()
-  for (const t of (weekTouchesRes.data ?? []) as { prong: string; got_reply: boolean }[]) {
-    const e = weekMap.get(t.prong) ?? { touches: 0, replies: 0 }
-    e.touches++
-    if (t.got_reply) e.replies++
-    weekMap.set(t.prong, e)
-  }
-  const thisWeek = [...weekMap.entries()].map(([prong, v]) => ({ prong, ...v }))
-
-  const unreferred = ((unreferredRes.data ?? []) as any[]).map(u => ({
-    id: u.id,
-    title: u.title,
-    company: u.company,
-    submitted_at: u.submitted_at,
-    age_days: Math.floor((Date.now() - new Date(u.submitted_at).getTime()) / 86400000),
-  }))
-
   const followUps = contacts
     .filter(c => c.next_touch && c.next_touch <= today)
     .sort((a, b) => (b.warmth ?? 0) - (a.warmth ?? 0))
@@ -148,18 +108,7 @@ export async function getPipelineData(): Promise<PipelineData> {
     companies,
     contacts,
     reqs: (reqsRes.data ?? []) as PipelineReq[],
-    thisWeek,
-    unreferred,
     followUps,
     recentTouches: (touchesRes.data ?? []) as Touchpoint[],
   }
-}
-/* eslint-enable @typescript-eslint/no-explicit-any */
-
-// Weekly targets from the spec (§1): referrals per submitted req, 10–15
-// submissions, 3–5 new outreach relationships. Bars use the lower bound.
-export const WEEKLY_TARGETS: Record<string, { target: number; label: string }> = {
-  referral: { target: 5, label: 'Referrals' },
-  submission: { target: 10, label: 'Submissions' },
-  outreach: { target: 3, label: 'Outreach' },
 }

@@ -88,7 +88,7 @@ Current context: ${section}
 Today: ${today}
 
 Key facts:
-- Left JPMC March 19, 2026 — now in stabilization mode (unemployment bridge, TWC benefits end Oct 2026, active job search)
+- Director, AI & Data Science at Charles Schwab (Legal & Government Affairs) since Nov 16, 2026; paid every other Friday from Dec 4. The job search is over.
 - Texas CU HELOC @ 6.85% ($190K limit) — high-rate debt rolled onto it; 0% promos paid from HELOC as they expire
 - The cash runway (cash-out date) is the number that matters most
 - TRT protocol active (Testosterone + hCG + Anastrozole)

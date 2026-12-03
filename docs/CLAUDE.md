@@ -28,7 +28,7 @@ src/
 │   ├── goals/              # Life plan + vision board
 │   ├── planner/            # Weekly planner + schedule
 │   ├── health/             # Supplements, protocols, labs, fitness, skincare
-│   ├── career/             # NEW: job search KPIs + networking CRM
+│   ├── pipeline/           # Network: people + companies kept from the 2026 job search
 │   ├── tasks/              # NEW: standalone task manager
 │   └── settings/           # Profile + preferences
 ├── app/api/                # API routes (chat, upload, goals, calendar, plaid stubs)

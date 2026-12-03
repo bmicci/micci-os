@@ -28,7 +28,7 @@ export default async function CompaniesPage() {
   return (
     <div className="px-6 md:px-10 py-8 space-y-5 max-w-[1200px]">
       <div>
-        <Link href="/pipeline" className="text-[12px]" style={{ color: 'var(--accent-cyan)', textDecoration: 'none' }}>← Pipeline</Link>
+        <Link href="/pipeline" className="text-[12px]" style={{ color: 'var(--accent-cyan)', textDecoration: 'none' }}>← Network</Link>
         <h1 className="text-2xl font-bold gradient-text mt-1">Companies</h1>
         <p className="text-[13px]" style={{ color: 'var(--text-secondary)' }}>
           {companies.length} total · active threads sort above tiers (tier is a target-list concept)

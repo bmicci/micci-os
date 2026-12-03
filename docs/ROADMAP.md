@@ -4,12 +4,12 @@ Living list of what's next. **Start every new session here**, then read the
 linked issue. One session per workstream; close the issue (and update this
 file) when it ships. Detailed context lives in each GitHub issue.
 
-Last updated: Nov 25, 2026 · Live at https://os.brandonmicci.com
+Last updated: Dec 1, 2026 · Live at https://os.brandonmicci.com
 
 **Current plan:** the Nov 2026 audit and four-phase game plan
 (https://claude.ai/artifact/9qum9yf3PeqAtsXmd3DSZs). Phase 1 (lock down)
-shipped in PR #69; Phase 2 (clean slate) shipped in PR #70; Phase 3 is the
-daily log at `/today` (not started); Phase 4 is hardening, then the feature
+shipped in PR #69; Phase 2 (clean slate) shipped in PR #70; Phase 3 started
+with the daily log at `/today` (PR #77); Phase 4 is hardening, then the feature
 queue below. The money plan is strategic plan v17, live at `/finance/plan`
 (PRs #71–72).
 
@@ -61,8 +61,8 @@ Suggested order — top first. Audit items have no issue number yet.
 
 | # | Item | Area | Blocked on |
 |---|---|---|---|
-| audit | Phase 3: `/today` daily log (top 3 actions, evening check-in, streak), dashboard freshness dots, weekly KPIs from daily rows | platform | the "full MD" helps |
-| audit | Job Search pulse still reads the old `job_pipeline` table; move it to `/pipeline` data (the dashboard feed was replaced in #76) | platform | — |
+| audit | Phase 3, rest: dashboard freshness dots, weekly KPIs from daily rows (`/today` shipped in #77) | platform | the "full MD" helps |
+| next | Debt deadlines on `/finance/plan`: countdowns to each 0% promo end (Chase Freedom Dec 9 and 12, Citi Jun 18, BofA Oct 18) | finance | — |
 | audit | Tests for `txnAggregate` (burn, categories). CI runs tests + type check only: add lint, build, coverage | platform | — |
 | audit | Supabase cleanup migration: per-user RLS, merge duplicate policies, index foreign keys | platform | Brandon's approval to apply |
 | audit | Replace `xlsx` (no patched npm release); vitest 3 → 5 | platform | — |
@@ -84,6 +84,8 @@ Suggested order — top first. Audit items have no issue number yet.
 ## 4 · Shipped (recent)
 | PR | What |
 |---|---|
+| (open) | Job search shrunk to a light **Network** tracker at `/pipeline` (sidebar → Occasional); old `job_*` UI and `/api/job-search` removed, tables kept; Home brief tab hidden; in-app chat no longer says he's job hunting |
+| #77 | `/today` daily log: top 3 actions, evening check-in streak, money today |
 | #78 | Runway counts hand-entered one-time events (`financial_settings.planned_cash_events`), first the $15K gift on Dec 15 |
 | #76 | Dashboard: Schwab role card replaces the job pipeline feed |
 | #74 | Schwab pay every other Friday: Cash Flow and 401(k) defaults follow the offer; paydays on business days (Jan 1 check lands Dec 31) |

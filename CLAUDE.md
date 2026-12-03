@@ -25,7 +25,7 @@ This is NOT a greenfield build. Every section below is built and live. Do not sc
 | `/perks` | Amex credits + MR points tracker (auto-rolling periods) | ✅ live |
 | `/goals` | Goals + Vision (480 goals, Foundation tab, in-place editing) | ✅ live |
 | `/planner` | Live date-driven week + archived Battle Plan | ✅ live |
-| `/pipeline` | Job search: target companies, contacts, daily log (`/job-search` redirects here; the older `job_*` tracker tables are kept but unused) | ✅ live |
+| `/pipeline` | Network: people and companies from the 2026 job search, kept for occasional check-ins; in the sidebar's Occasional group (`/job-search` redirects here; the `job_*` tables are kept, their old UI and `/api/job-search` were removed Dec 2026). Logic in `src/lib/network.ts` | ✅ live |
 | `/briefs` | Morning briefs hub: Money, Markets, AI News (weekday routine), Health, Home (`/markets` redirects to its Markets tab) | ✅ live |
 | `/tasks` | Unified Action Center (`action_items` table, all life areas) | ✅ live |
 | `/health` | Protocols, labs, fitness | ✅ live |
