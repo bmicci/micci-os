@@ -5,6 +5,8 @@ import {
   cardTracker, chartSeries, deadlineStatus, headline, ledgerView, milestoneStatus, monthTable, nextCardToClear, pace, reconcile,
   type LedgerCase, type LiveCash, type LiveDebt, type MasterPlan, type StrategyKey,
 } from '@/lib/finance/masterPlan'
+import { promoCountdown, nextPromoCliff } from '@/lib/finance/promoCountdown'
+import type { PromoDeadline } from '@/lib/financial-data'
 import { Card, Segmented, Stat, usd } from '@/components/financial/calculators/ui'
 import PlanVsActualChart from './PlanVsActualChart'
 
@@ -23,6 +25,9 @@ const CHIP: Record<string, { bg: string; fg: string; text: string }> = {
   on_track: { bg: 'rgba(255,255,255,0.08)', fg: 'var(--text-secondary)', text: 'On plan' },
   behind: { bg: 'rgba(251,191,36,0.16)', fg: '#fcd34d', text: 'Above plan' },
   overdue: { bg: 'rgba(248,113,113,0.16)', fg: '#fca5a5', text: 'Past its plan date' },
+  unresolved: { bg: 'rgba(248,113,113,0.16)', fg: '#fca5a5', text: 'Check it' },
+  soon: { bg: 'rgba(251,191,36,0.16)', fg: '#fcd34d', text: 'Within 60 days' },
+  later: { bg: 'rgba(255,255,255,0.08)', fg: 'var(--text-secondary)', text: 'Later' },
 }
 
 const TH = 'py-2 px-1 font-semibold'
@@ -43,9 +48,13 @@ export interface MasterPlanProps {
   /** Live checking (bank-synced) and savings (manual entry). */
   cash: LiveCash
   today: string           // YYYY-MM-DD, America/Chicago
+  /** Active 0% promos from promo_deadlines (live card balance attached). */
+  promos?: PromoDeadline[]
+  /** Upcoming paydays (business days) for the per-paycheck amounts. */
+  paydays?: string[]
 }
 
-export default function MasterPlanClient({ plan, version, asOf, debts, cash, today }: MasterPlanProps) {
+export default function MasterPlanClient({ plan, version, asOf, debts, cash, today, promos = [], paydays = [] }: MasterPlanProps) {
   const base = (plan.base_case.strategy as StrategyKey) ?? 'A'
   const [strategy, setStrategy] = useState<StrategyKey>(base)
   const [showPast, setShowPast] = useState(false)
@@ -57,6 +66,8 @@ export default function MasterPlanClient({ plan, version, asOf, debts, cash, tod
   const deadlines = useMemo(() => deadlineStatus(plan, rec, today), [plan, rec, today])
   const milestones = useMemo(() => milestoneStatus(plan, rec, strategy, today, cash), [plan, rec, strategy, today, cash])
   const cards = useMemo(() => cardTracker(plan, rec, strategy, today), [plan, rec, strategy, today])
+  const countdown = useMemo(() => promoCountdown(promos, cards, today, { paydays }), [promos, cards, today, paydays])
+  const cliff = nextPromoCliff(countdown)
   const head = useMemo(() => headline(plan, rec, strategy, cash), [plan, rec, strategy, cash])
   const ledger = useMemo(() => plan.cash_ledger ? ledgerView(plan.cash_ledger, ledgerCase, today, cash.checking) : null, [plan, ledgerCase, today, cash.checking])
   const months = useMemo(() => monthTable(plan, strategy, today), [plan, strategy, today])
@@ -111,6 +122,82 @@ export default function MasterPlanClient({ plan, version, asOf, debts, cash, tod
           hint={[head.helocBalance != null ? `${usd(head.helocBalance)} now` : null, head.helocRoom != null ? `${usd(head.helocRoom)} of room` : null].filter(Boolean).join('; ') || undefined} />
       </div>
 
+      {countdown.length > 0 && (
+        <Card title="0% promo countdown"
+          subtitle={`Every active 0% promo, live from your promo list and card balances. "Due by then" is what has to be paid before the next promo ends; "Plan clears" is when strategy ${strategy} has the card at $0.`}>
+          {cliff && cliff.next && (
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
+              <Stat label="Next 0% to end" value={`${cliff.next.daysLeft} days`} tone={cliff.status === 'urgent' ? 'bad' : 'default'}
+                hint={`${cliff.label}, ${day(cliff.next.expires)}`} />
+              <Stat label="Due by then" value={usd(cliff.dueByNext)} hint={cliff.unverified ? 'promo balance unverified; capped at the card balance' : 'before interest starts'} />
+              <Stat label="Per paycheck" value={cliff.perPaycheck != null ? usd(cliff.perPaycheck) : '—'}
+                hint={cliff.paychecksLeft ? `${cliff.paychecksLeft} paycheck${cliff.paychecksLeft === 1 ? '' : 's'} before it ends` : 'no paycheck lands before it'} />
+              <Stat label="Plan clears it" value={cliff.planCleared ? ymLabel(cliff.planCleared) : cliff.inPlan ? 'After 2029' : 'Not in plan'}
+                tone={cliff.planClearsLate ? 'bad' : 'default'} hint={cliff.planClearsLate ? 'after the promo ends' : cliff.inPlan ? 'before the promo ends' : undefined} />
+            </div>
+          )}
+          <div className="overflow-x-auto -mx-1">
+            <table className="w-full text-sm tabular-nums min-w-[720px]">
+              <thead>
+                <tr className={HEAD} style={{ color: 'var(--text-muted)' }}>
+                  <th className={TH}>Card</th>
+                  <th className={TH}>Next 0% end</th>
+                  <th className={`${TH} text-right`}>Card now</th>
+                  <th className={`${TH} text-right`}>Due by then</th>
+                  <th className={`${TH} text-right`}>Per paycheck</th>
+                  <th className={TH}>Plan clears</th>
+                  <th className={`${TH} text-right`}>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {countdown.map(r => {
+                  const others = r.promos.filter(i => i !== r.next && !i.pastExpiry)
+                  const pastOpen = r.promos.filter(i => i.pastExpiry)
+                  return (
+                    <tr key={r.key} style={{ borderTop: '1px solid var(--glass-line)' }}>
+                      <td className="py-2 px-1 align-top" style={{ color: 'var(--text-primary)' }}>
+                        {r.label}
+                        {r.next?.installment && <div className="text-xs" style={{ color: 'var(--text-muted)' }}>Installment plan, paid down by its minimums</div>}
+                        {r.atRisk > 0 && <div className="text-xs" style={{ color: '#fcd34d' }}>{usd(r.atRisk)} deferred interest if missed</div>}
+                        {others.length > 0 && (
+                          <div className="text-xs" style={{ color: 'var(--text-muted)' }}>
+                            Also: {others.map(i => `${usd(i.balance)} ends ${shortDay(i.expires)}${i.expires.slice(0, 4) !== today.slice(0, 4) ? ` ${i.expires.slice(0, 4)}` : ''}`).join(', ')}
+                          </div>
+                        )}
+                        {pastOpen.map(i => (
+                          <div key={i.name + i.expires} className="text-xs" style={{ color: i.likelyPaid ? 'var(--text-muted)' : '#fca5a5' }}>
+                            {i.likelyPaid
+                              ? `${shortDay(i.expires)} promo looks paid (card owes less); mark it paid in Debt Payoff`
+                              : `${shortDay(i.expires)} promo ended with ${usd(i.balance)} still marked open`}
+                          </div>
+                        ))}
+                        {r.unverified && <div className="text-xs" style={{ color: 'var(--text-muted)' }}>Promo balances add up to more than the card owes; confirm on the statement</div>}
+                      </td>
+                      <td className="py-2 px-1 align-top whitespace-nowrap" style={{ color: 'var(--text-secondary)' }}>
+                        {r.next ? day(r.next.expires) : '—'}
+                        {r.next && <div className="text-xs" style={{ color: 'var(--text-muted)' }}>{r.next.daysLeft} days</div>}
+                      </td>
+                      <td className="py-2 px-1 align-top text-right" style={{ color: 'var(--text-primary)' }}>{r.cardBalance != null ? usd(r.cardBalance) : '—'}</td>
+                      <td className="py-2 px-1 align-top text-right" style={{ color: 'var(--text-secondary)' }}>{r.next && !r.next.installment && r.dueByNext > 0 ? usd(r.dueByNext) : '—'}</td>
+                      <td className="py-2 px-1 align-top text-right" style={{ color: 'var(--text-secondary)' }}>
+                        {r.perPaycheck != null ? usd(r.perPaycheck) : '—'}
+                        {r.perPaycheck != null && r.paychecksLeft != null && <div className="text-xs" style={{ color: 'var(--text-muted)' }}>{r.paychecksLeft} check{r.paychecksLeft === 1 ? '' : 's'}</div>}
+                      </td>
+                      <td className="py-2 px-1 align-top whitespace-nowrap" style={{ color: 'var(--text-secondary)' }}>
+                        {r.planCleared ? ymLabel(r.planCleared) : r.inPlan ? 'After 2029' : 'Not in plan'}
+                        {r.planClearsLate && r.status !== 'cleared' && <div className="text-xs" style={{ color: '#fcd34d' }}>after the promo ends</div>}
+                      </td>
+                      <td className="py-2 px-1 align-top text-right">
+                        <Chip kind={r.status} text={r.status === 'later' && r.next?.installment ? 'Installments' : undefined} />
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+        </Card>
+      )}
       <Card title="Plan vs actual" subtitle={`Month-end non-mortgage debt for each strategy (${STRATEGY_LABEL[strategy]} highlighted). The violet dot is today's live total.`}>
         <PlanVsActualChart data={chart} strategy={strategy} />
         <div className="grid grid-cols-2 md:grid-cols-4 gap-2">

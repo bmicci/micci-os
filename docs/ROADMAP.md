@@ -4,7 +4,7 @@ Living list of what's next. **Start every new session here**, then read the
 linked issue. One session per workstream; close the issue (and update this
 file) when it ships. Detailed context lives in each GitHub issue.
 
-Last updated: Dec 1, 2026 · Live at https://os.brandonmicci.com
+Last updated: Dec 2, 2026 · Live at https://os.brandonmicci.com
 
 **Current plan:** the Nov 2026 audit and four-phase game plan
 (https://claude.ai/artifact/9qum9yf3PeqAtsXmd3DSZs). Phase 1 (lock down)
@@ -62,7 +62,7 @@ Suggested order — top first. Audit items have no issue number yet.
 | # | Item | Area | Blocked on |
 |---|---|---|---|
 | audit | Phase 3, rest: dashboard freshness dots, weekly KPIs from daily rows (`/today` shipped in #77) | platform | the "full MD" helps |
-| next | Debt deadlines on `/finance/plan`: countdowns to each 0% promo end (Chase Freedom Dec 9 and 12, Citi Jun 18, BofA Oct 18) | finance | — |
+| shipping | Debt deadlines on `/finance/plan`: "0% promo countdown" card, live from `promo_deadlines` (logic in `src/lib/finance/promoCountdown.ts`) | finance | Brandon's merge |
 | audit | Tests for `txnAggregate` (burn, categories). CI runs tests + type check only: add lint, build, coverage | platform | — |
 | audit | Supabase cleanup migration: per-user RLS, merge duplicate policies, index foreign keys | platform | Brandon's approval to apply |
 | audit | Replace `xlsx` (no patched npm release); vitest 3 → 5 | platform | — |
