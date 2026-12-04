@@ -26,6 +26,8 @@ export interface CashFlowLive {
     firstPayday: string
     payFrequency: number
     netPerCheckEarly: number
+    /** the offer's net is a real pay stub, so it beats the simulator's estimate */
+    netIsActual?: boolean
     grossPerCheck: number
     ssPerCheck: number
   } | null
@@ -47,14 +49,15 @@ export default function CashFlowModel({ live }: { live: CashFlowLive }) {
   const [newLabel, setNewLabel] = useState('')
   const [newAmount, setNewAmount] = useState(0)
 
-  // Paycheck: the Paycheck simulator's inputs once loaded (they default to the
-  // accepted offer), otherwise the offer itself.
+  // Paycheck: a real pay-stub net on the accepted offer wins; else the
+  // Paycheck simulator's inputs once loaded (they default to the accepted
+  // offer), otherwise the offer's estimate.
   const pcResult = usePaycheckStore(s => s.result)
   const pcFreq = usePaycheckStore(s => s.inputs.payFrequency)
   const pcHydrated = usePaycheckStore(s => s.hydrated)
   const pay = useMemo(() => {
     if (!live.job) return null
-    if (pcHydrated && pcResult) {
+    if (pcHydrated && pcResult && !live.job.netIsActual) {
       const ssFull = pcResult.grossPay * SS_RATE
       return {
         source: 'Paycheck simulator',
@@ -64,7 +67,7 @@ export default function CashFlowModel({ live }: { live: CashFlowLive }) {
         ssPerCheck: ssFull,
       }
     }
-    return { source: 'accepted offer', payFrequency: live.job.payFrequency, netPerCheck: live.job.netPerCheckEarly,
+    return { source: live.job.netIsActual ? 'real paycheck' : 'accepted offer', payFrequency: live.job.payFrequency, netPerCheck: live.job.netPerCheckEarly,
       grossPerCheck: live.job.grossPerCheck, ssPerCheck: live.job.ssPerCheck }
   }, [live.job, pcHydrated, pcResult, pcFreq])
 

@@ -36,7 +36,7 @@ export default function RoleCard({ role }: { role: RoleSummary }) {
           tone: '#22c55e',
         }
       : { value: '—', label: 'Next payday' },
-    { value: fmtRound(role.netPerCheck), label: 'Net per check (est.)' },
+    { value: fmtRound(role.netPerCheck), label: role.netIsActual ? 'Net per check' : 'Net per check (est.)' },
     { value: role.payLabel, label: `Pay · ${fmtRound(role.annualGross)} base` },
   ]
   if (role.k401Annual > 0) {

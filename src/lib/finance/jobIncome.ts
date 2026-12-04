@@ -28,6 +28,11 @@ export interface JobOffer {
   filingStatus?: FilingStatus
   contribution401kAnnual?: number
   healthPremiumPerCheck?: number   // 0 while staying on outside coverage (BCBS)
+  /** Real take-home of a check, from a pay stub. When set, it replaces the
+   *  tax-math estimate everywhere pay is planned; the estimate stays the
+   *  fallback and is still shown next to it. */
+  actualNetPerCheck?: number
+  actualNetAsOf?: string           // YYYY-MM-DD payday the actual figure came from
   status: 'accepted' | 'offer' | 'prospect'
   notes?: string
 }
@@ -43,6 +48,10 @@ export interface OfferPaycheck {
   netPerCheckAvg: number
   monthlyNetAvg: number
   periodDays: number
+  /** 'actual' when the offer carries a real pay-stub net (actualNetPerCheck) */
+  netSource: 'actual' | 'estimate'
+  /** The tax-math estimate of netPerCheckEarly, kept for comparison */
+  netPerCheckEstimate: number
 }
 
 export function offerAnnualGross(o: JobOffer): number {
@@ -70,16 +79,29 @@ export function offerPaycheck(o: JobOffer): OfferPaycheck {
     otherPreTax: 0,
   })
   const fullSsPerCheck = result.grossPay * SS_RATE
-  const netPerCheckEarly = Math.round((result.netPay - Math.max(0, fullSsPerCheck - result.socialSecurity)) * 100) / 100
+  const estimateEarly = Math.round((result.netPay - Math.max(0, fullSsPerCheck - result.socialSecurity)) * 100) / 100
+  const actual = validActualNet(o.actualNetPerCheck)
+  // The real check replaces the estimate; the average and monthly figures move
+  // by the same per-check gap, so the Social Security cap uplift later in the
+  // year is still counted.
+  const gap = actual != null ? actual - estimateEarly : 0
   return {
     offer: o,
     annualGross,
     result,
-    netPerCheckEarly,
-    netPerCheckAvg: result.netPay,
-    monthlyNetAvg: Math.round(result.netPayAnnual / 12),
+    netPerCheckEarly: actual ?? estimateEarly,
+    netPerCheckAvg: Math.round((result.netPay + gap) * 100) / 100,
+    monthlyNetAvg: Math.round((result.netPayAnnual + gap * o.payFrequency) / 12),
     periodDays: PERIOD_DAYS[o.payFrequency] ?? 14,
+    netSource: actual != null ? 'actual' : 'estimate',
+    netPerCheckEstimate: estimateEarly,
   }
+}
+
+/** A usable pay-stub net: a finite positive number, else null (use the estimate). */
+function validActualNet(v: unknown): number | null {
+  const n = typeof v === 'string' ? Number(v) : v
+  return typeof n === 'number' && Number.isFinite(n) && n > 0 ? Math.round(n * 100) / 100 : null
 }
 
 /** The offer the runway should model: an accepted one, else none. */

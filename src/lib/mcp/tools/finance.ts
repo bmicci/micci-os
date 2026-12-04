@@ -354,7 +354,9 @@ export const financeTools: AnyMicciTool[] = [
           `## ${o.employer}${o.title ? ` — ${o.title}` : ''} (${o.status})`,
           `- Terms: ${o.kind === 'hourly' ? `${usd(o.hourlyRate)}/hr × ${o.hoursPerWeek ?? 40} hrs/wk` : `${usd(o.annualSalary)} salary${o.bonusPct ? ` + ${o.bonusPct}% bonus` : ''}`}, ${o.employment.toUpperCase()}, ${o.payFrequency === 26 ? 'biweekly' : `${o.payFrequency}×/yr`}; starts ${day(o.startDate)}, first check ${day(o.firstPayday)}`,
           `- Gross: ${usd(p.result.grossPay, true)}/check · ${usd(p.annualGross)}/yr`,
-          `- Net: **${usd(p.netPerCheckEarly, true)}/check** early in the year (before the Social Security cap), ${usd(p.netPerCheckAvg, true)} average · **${usd(p.monthlyNetAvg)}/mo** average`,
+          p.netSource === 'actual'
+            ? `- Net: **${usd(p.netPerCheckEarly, true)}/check** actual (pay stub${o.actualNetAsOf ? ` ${day(o.actualNetAsOf)}` : ''}; estimate was ${usd(p.netPerCheckEstimate, true)}), ${usd(p.netPerCheckAvg, true)} average incl. the Social Security cap · **${usd(p.monthlyNetAvg)}/mo** average`
+            : `- Net: **${usd(p.netPerCheckEarly, true)}/check** early in the year (before the Social Security cap), ${usd(p.netPerCheckAvg, true)} average · **${usd(p.monthlyNetAvg)}/mo** average`,
           `- Taxes/yr: federal ${usd(p.result.federalTaxAnnual)}, Social Security ${usd(p.result.socialSecurityAnnual)}, Medicare ${usd(p.result.medicareAnnual)} (effective ${(p.result.effectiveTotalTaxRate * 100).toFixed(1)}%)`,
           r.employment ? `- With current cash (${usd(liquid)}) and spend (${usd(spend)}/mo): low point ${usd(r.employment.lowPointCash)} on ${day(r.employment.lowPointDate)}, then ${r.employment.monthlySurplus >= 0 ? '+' : ''}${usd(r.employment.monthlySurplus)}/mo${r.cashOutDate ? `; ⚠ cash runs out ${day(r.cashOutDate)} before pay catches up` : ''}` : '',
           o.notes ? `- Notes: ${o.notes}` : '',

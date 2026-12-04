@@ -21,6 +21,16 @@ _Last updated: Nov 24, 2026_
 - ⚙️ **Off:** an API-key runner (`/api/briefs/run`) with spend caps, behind
   `BRIEFS_API_ENABLED`. Needs the `brief_runs` migration before it can run.
 
+## ⚡ Dec 4, 2026 — Real Schwab take-home
+
+- **First check landed Dec 4: net $6,376.90** (Brandon). The accepted offer in
+  `financial_settings.job_offers` now carries `actualNetPerCheck: 6376.90` and
+  `actualNetAsOf: "2026-12-04"`. When set, it replaces the tax-math estimate
+  (~$6,207/check) in the runway, dashboard role card, Cash Flow, Master Plan
+  inputs and the Micci Finance MCP; averages move by the same per-check gap.
+  Remove or update the field if a later stub differs (e.g. after the SS cap,
+  a benefits or 401(k) change).
+
 ## ⚡ Nov 21, 2026 — Schwab pay every other Friday
 
 - **Data (Brandon's OK, Nov 21):** the accepted Schwab offer in
