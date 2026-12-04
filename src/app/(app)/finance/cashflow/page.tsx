@@ -39,6 +39,7 @@ export default async function CashFlowPage() {
       firstPayday: accepted.offer.firstPayday,
       payFrequency: accepted.offer.payFrequency,
       netPerCheckEarly: accepted.netPerCheckEarly,
+      netIsActual: accepted.netSource === 'actual',
       grossPerCheck: accepted.result.grossPay,
       ssPerCheck: Math.round(accepted.result.grossPay * SS_RATE * 100) / 100,
     } : null,

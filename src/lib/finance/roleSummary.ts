@@ -24,6 +24,8 @@ export interface RoleSummary {
   annualGross: number
   /** Net of the next check, before the Social Security wage cap (what early-year checks pay) */
   netPerCheck: number
+  /** true when netPerCheck is the real pay-stub figure, not the estimate */
+  netIsActual: boolean
   nextPayday: string | null
   daysToPayday: number | null
   /** true when the next check is the first one from this employer */
@@ -73,6 +75,7 @@ export function roleSummary(pay: OfferPaycheck, todayIso: string): RoleSummary {
     payLabel: payCadenceLabel(o.payFrequency, o.firstPayday),
     annualGross: pay.annualGross,
     netPerCheck: pay.netPerCheckEarly,
+    netIsActual: pay.netSource === 'actual',
     nextPayday,
     daysToPayday: nextPayday ? dayDiff(todayIso, nextPayday) : null,
     firstCheck: nextPayday != null && nextPayday <= o.firstPayday,
