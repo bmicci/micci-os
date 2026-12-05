@@ -6,7 +6,7 @@ data. Three categories:
 - 🔁 **ROUTINE** — recurring refresh, with cadence and method
 - ⚙️ **AUTO** — refreshes itself; listed so nobody re-builds it
 
-_Last updated: Nov 24, 2026_
+_Last updated: Dec 5, 2026_
 
 ---
 
@@ -20,6 +20,28 @@ _Last updated: Nov 24, 2026_
   tool (cash, payday, bills due in 14 days, big charges, spend pace).
 - ⚙️ **Off:** an API-key runner (`/api/briefs/run`) with spend caps, behind
   `BRIEFS_API_ENABLED`. Needs the `brief_runs` migration before it can run.
+
+## ⚡ Dec 5, 2026 — Checking plan from the Cash Flow doc
+
+- **Source of truth:** Brandon's "Checking Cash Flow" Claude Doc, kept by his
+  finances channel, lists every dated in and out of Chase checking from Dec 5
+  2026 through Feb 28 2027. It lives in the app as
+  `financial_settings.checking_plan`
+  (`{ source, as_of, starting_balance, through, net_per_check, items: [{date, amount, label}] }`,
+  paychecks are not items; set `enabled: false` to switch it off).
+- **What it changes:** while a day is inside the plan, the runway walk uses
+  only the plan's items, no smoothed daily spend, no auto promo payoffs or
+  `planned_cash_events`, and paychecks at `net_per_check` (the doc's $6,207
+  after the 401(k)/W-4 change). After `through` the app's own model resumes.
+  The `/financial` Cash Flow tab shows a "Checking plan" card with the lowest
+  day each month, and the MCP runway text says it follows the plan.
+- 🔁 **ROUTINE:** when the doc changes, replace `checking_plan` with the new
+  items and dates (finances channel). The walk starts from live checking +
+  savings, so if an item clears earlier than its date and the balance
+  refreshes, move or drop that item or it counts twice.
+- **Not in the plan (or the app):** car lease, trade-in, Citi extra $7,110,
+  Christmas money, the doc's "refund late" alternate path. `/finance/cashflow`
+  (monthly model) still uses its own monthly lines.
 
 ## ⚡ Dec 4, 2026 — Real Schwab take-home
 

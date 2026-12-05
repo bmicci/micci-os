@@ -362,6 +362,21 @@ export interface RunwayProjection {
    * null and the gap is reported here.
    */
   shortfall?: RunwayShortfall | null
+  /**
+   * Set while an itemized checking plan (financial_settings.checking_plan)
+   * covers the walk: through its last day the walk follows the plan's dated
+   * items and paycheck figure instead of the smoothed spend estimate.
+   */
+  checkingPlan?: CheckingPlanWindow | null
+}
+
+export interface CheckingPlanWindow {
+  source: string
+  through: string                  // last day the plan covers
+  netPerCheck: number | null       // paycheck net the plan uses (null = the app's own)
+  endCash: number                  // projected balance at the end of `through`
+  monthLows: { month: string; date: string; cash: number }[]  // lowest end-of-day balance per month, inside the plan
+  daily: { date: string; cash: number }[]                     // end-of-day balance, every day of the plan from today
 }
 
 export interface RunwayShortfall {
@@ -423,6 +438,7 @@ export function computeRunwayProjection(
   today: Date = new Date(),
   paychecks: PaycheckSchedule | null = null,
   events: { date: string; amount: number; label: string }[] = [],
+  ledger: { through: string; netPerCheck: number | null; source: string } | null = null,
 ): RunwayProjection {
   const cursor = new Date(today)
   cursor.setHours(0, 0, 0, 0)
@@ -435,14 +451,15 @@ export function computeRunwayProjection(
   const phase: RunwayProjection['phase'] = !cliff ? 'no-cliff' : daysUntilCliff! > 0 ? 'pre-cliff' : 'post-cliff'
   const todayIso = isoDate(cursor)
   const evs = events.filter(e => e.date >= todayIso)
+  const plan = ledger && ledger.through >= todayIso ? ledger : null
   const base = { today: todayIso, cliffDate: cliffDateIso, daysUntilCliff, preCliffMonthlyBurn, postCliffMonthlyBurn, phase, events: evs }
   const eventsByDay = new Map<string, number>()
   for (const e of evs) eventsByDay.set(e.date, (eventsByDay.get(e.date) ?? 0) + e.amount)
   const lastEventMs = evs.length ? Math.max(...evs.map(e => parseLocalDate(e.date).getTime())) : -Infinity
 
   // Cash-flow positive with no cliff and no job ahead → never runs out.
-  if (!cliff && !paychecks && preCliffMonthlyBurn <= 0 && evs.length === 0) {
-    return { ...base, cashOutDate: null, employment: null, shortfall: null }
+  if (!cliff && !paychecks && !plan && preCliffMonthlyBurn <= 0 && evs.length === 0) {
+    return { ...base, cashOutDate: null, employment: null, shortfall: null, checkingPlan: null }
   }
 
   const dailySpend = monthlySpend / DAYS_PER_MONTH
@@ -459,7 +476,12 @@ export function computeRunwayProjection(
   if (paychecks) while (nextPayMs < cursor.getTime()) nextPayMs += paychecks.periodDays * 86400000
   // Track the trough through one full pay period after the first check.
   // …and through any dated one-time outflow (property tax, promo payoffs).
-  const troughHorizonMs = Math.max(firstPay ? firstPay.getTime() + paychecks!.periodDays * 86400000 : -Infinity, lastEventMs)
+  // …and through the last day of a checking plan.
+  const troughHorizonMs = Math.max(
+    firstPay ? firstPay.getTime() + paychecks!.periodDays * 86400000 : -Infinity,
+    lastEventMs,
+    plan ? parseLocalDate(plan.through).getTime() : -Infinity,
+  )
   let lowCash = cash
   let lowDate = isoDate(cursor)
   const employment = (): RunwayEmployment | null => paychecks && firstPay ? {
@@ -480,6 +502,25 @@ export function computeRunwayProjection(
   let gapStart: string | null = null
   let gapEnd: string | null = null
   let gapDays = 0
+  // Checking plan: end-of-day balances and the lowest day of each month.
+  const planDaily: { date: string; cash: number }[] = []
+  const planWindow = (): CheckingPlanWindow | null => {
+    if (!plan) return null
+    const lows = new Map<string, { date: string; cash: number }>()
+    for (const d of planDaily) {
+      const m = d.date.slice(0, 7)
+      const cur = lows.get(m)
+      if (!cur || d.cash < cur.cash) lows.set(m, d)
+    }
+    return {
+      source: plan.source,
+      through: plan.through,
+      netPerCheck: plan.netPerCheck,
+      endCash: planDaily.length ? planDaily[planDaily.length - 1].cash : Math.round(liquidCash * 100) / 100,
+      monthLows: [...lows.entries()].map(([month, d]) => ({ month, date: d.date, cash: d.cash })),
+      daily: planDaily,
+    }
+  }
   const shortfall = (): RunwayShortfall | null => gapStart && gapEnd ? {
     startDate: gapStart,
     recoveredDate: gapEnd,
@@ -490,18 +531,23 @@ export function computeRunwayProjection(
 
   for (let i = 0; i < MAX_DAYS; i++) {
     const pastCliff = cliff ? walker >= cliff : false
-    let dailyNet = pastCliff ? -dailySpend : dailyIncome - dailySpend
+    const dayIso = isoDate(walker)
+    // Inside a checking plan every outflow is one of its dated items, so the
+    // smoothed spend (and income) estimate stays out.
+    const inPlan = !!plan && dayIso <= plan.through
+    let dailyNet = inPlan ? 0 : pastCliff ? -dailySpend : dailyIncome - dailySpend
     // A check lands on its payday (today's included), or the business day
     // before when the payday is a weekend or bank holiday.
     while (walker.getTime() >= landsMs(nextPayMs)) {
-      dailyNet += paychecks!.netPerCheck
+      dailyNet += inPlan && plan!.netPerCheck ? plan!.netPerCheck : paychecks!.netPerCheck
       nextPayMs += paychecks!.periodDays * 86400000
     }
-    dailyNet += eventsByDay.get(isoDate(walker)) ?? 0
+    dailyNet += eventsByDay.get(dayIso) ?? 0
     if (dailyNet < 0 && cash + dailyNet <= 0 && !bridgeable) {
-      return { ...base, cashOutDate: isoDate(walker), employment: employment(), shortfall: null }
+      return { ...base, cashOutDate: dayIso, employment: employment(), shortfall: null, checkingPlan: planWindow() }
     }
     cash += dailyNet
+    if (inPlan) planDaily.push({ date: dayIso, cash: Math.round(cash * 100) / 100 })
     if (bridgeable) {
       if (cash <= 0 && !gapStart) gapStart = isoDate(walker)
       if (gapStart && !gapEnd) {
@@ -516,7 +562,7 @@ export function computeRunwayProjection(
     // Employed and cash-flow positive past the trough window (and out of any
     // temporary gap) → it never runs out.
     if (bridgeable && walker.getTime() > troughHorizonMs && (!gapStart || gapEnd)) {
-      return { ...base, cashOutDate: null, employment: employment(), shortfall: shortfall() }
+      return { ...base, cashOutDate: null, employment: employment(), shortfall: shortfall(), checkingPlan: planWindow() }
     }
     walker.setDate(walker.getDate() + 1)
   }
@@ -524,7 +570,7 @@ export function computeRunwayProjection(
   // Pay only just covers spend and the gap never closed within 10 years:
   // that is a real cash-out, on the day it first hit zero.
   if (gapStart && !gapEnd) {
-    return { ...base, cashOutDate: gapStart, employment: employment(), shortfall: null }
+    return { ...base, cashOutDate: gapStart, employment: employment(), shortfall: null, checkingPlan: planWindow() }
   }
-  return { ...base, cashOutDate: null, employment: employment(), shortfall: null }
+  return { ...base, cashOutDate: null, employment: employment(), shortfall: null, checkingPlan: planWindow() }
 }
