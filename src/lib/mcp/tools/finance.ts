@@ -10,8 +10,21 @@ import { renderMoneyBriefInputs } from '@/lib/finance/moneyBrief'
 import { loadMoneyBriefInputs } from '@/lib/finance/moneyBriefLoader'
 import { CHARACTER_LIMIT, READ_ONLY, day, db, defineTool, fail, isoDaysAgo, isoToday, text, usd, type AnyMicciTool } from '../tool'
 
+/** Re-use the live projection's checking plan in a what-if walk. */
+function planLedger(r: RunwayProjection) {
+  const p = r.checkingPlan
+  return p ? { through: p.through, netPerCheck: p.netPerCheck, source: p.source } : null
+}
+
 function runwayLines(r: RunwayProjection, liquid: number): string[] {
   const out = [`- Liquid cash now: **${usd(liquid)}**`]
+  if (r.checkingPlan) {
+    const p = r.checkingPlan
+    out.push(
+      `- Following the ${p.source} day by day through ${day(p.through)} (its dated bills${p.netPerCheck ? ` and ${usd(p.netPerCheck, true)} paychecks` : ''}; no spend estimate inside it). Ends at ${usd(p.endCash, true)}.`,
+      `- Lowest day each month: ${p.monthLows.map(m => `${day(m.date)} ${usd(m.cash, true)}`).join('; ')}`,
+    )
+  }
   if (r.employment) {
     const e = r.employment
     out.push(
@@ -349,7 +362,7 @@ export const financeTools: AnyMicciTool[] = [
         const r = computeRunwayProjection(liquid, spend, 0, null, new Date(), {
           employer: o.employer, firstPayday: o.firstPayday, periodDays: p.periodDays,
           netPerCheck: p.netPerCheckEarly, monthlyNet: p.monthlyNetAvg,
-        }, d.runwayProjection.events ?? [])
+        }, d.runwayProjection.events ?? [], planLedger(d.runwayProjection))
         return [
           `## ${o.employer}${o.title ? ` — ${o.title}` : ''} (${o.status})`,
           `- Terms: ${o.kind === 'hourly' ? `${usd(o.hourlyRate)}/hr × ${o.hoursPerWeek ?? 40} hrs/wk` : `${usd(o.annualSalary)} salary${o.bonusPct ? ` + ${o.bonusPct}% bonus` : ''}`}, ${o.employment.toUpperCase()}, ${o.payFrequency === 26 ? 'biweekly' : `${o.payFrequency}×/yr`}; starts ${day(o.startDate)}, first check ${day(o.firstPayday)}`,
@@ -391,7 +404,7 @@ export const financeTools: AnyMicciTool[] = [
       const r = computeRunwayProjection(liquid, spend, 0, null, new Date(), pay ? {
         employer: pay.offer.employer, firstPayday: pay.offer.firstPayday, periodDays: pay.periodDays,
         netPerCheck: pay.netPerCheckEarly, monthlyNet: pay.monthlyNetAvg,
-      } : null, d.runwayProjection.events ?? [])
+      } : null, d.runwayProjection.events ?? [], planLedger(d.runwayProjection))
       return text([
         '# What-if projection',
         `Assumptions: liquid cash ${usd(liquid)}${a.cash_adjustment ? ` (after ${a.cash_adjustment > 0 ? '+' : ''}${usd(a.cash_adjustment)} today)` : ''}, spend ${usd(spend)}/mo${a.monthly_spend != null ? ` (real: ${usd(realSpend)})` : ' (real 90-day)'}, income: ${pay ? `${pay.offer.employer} from ${day(pay.offer.firstPayday)}` : 'none'}.`,

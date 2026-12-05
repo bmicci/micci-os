@@ -4,6 +4,7 @@
 // zero changes needed in any component or chart file.
 
 import { plannedCashEvents, type PropertyTaxPlan } from './finance/cashEvents'
+import { applyCheckingPlan, parseCheckingPlan } from './finance/checkingPlan'
 import { createServiceClient } from './supabase/service'
 import { debtPaymentLines, livingLines } from './finance/cashflowPlan'
 import { liveSpendCategories, computeBurn, applySpendExclusions, type BurnAnalysis, parseSpendExclusions, fetchAllTxns, monthlyFlows, computeRunwayProjection, type TxnRow } from './finance/txnAggregate'
@@ -714,6 +715,17 @@ export async function getFinancialData(): Promise<FinancialData> {
     const offers = parseOffers(getSetting(settings, 'job_offers')).map(offerPaycheck)
     const accepted = activeOffer(offers.map(o => o.offer))
     const acceptedPay = accepted ? offers.find(o => o.offer.id === accepted.id) ?? null : null
+    // An itemized checking plan (financial_settings.checking_plan, kept in step
+    // with Brandon's Checking Cash Flow doc) replaces the estimates while it covers.
+    const todayIsoRunway = new Date().toISOString().slice(0, 10)
+    const runwayPlan = applyCheckingPlan(
+      parseCheckingPlan(getSetting(settings, 'checking_plan')),
+      // Dated one-time events: planned property-tax payment, promo payoffs due soon,
+      // and hand-entered events (financial_settings.planned_cash_events)
+      plannedCashEvents(promos, debts, propertyTaxRaw as PropertyTaxPlan | null, todayIsoRunway, 90,
+        getSetting(settings, 'planned_cash_events')),
+      todayIsoRunway,
+    )
     const runwayProjection = computeRunwayProjection(
       assets.cash + assets.savings,
       burnAnalysis.hasData ? burnAnalysis.monthlyOutflow : incomeBridgeFinal.monthlyOutflow,
@@ -728,10 +740,8 @@ export async function getFinancialData(): Promise<FinancialData> {
         netPerCheck: acceptedPay.netPerCheckEarly,
         monthlyNet: acceptedPay.monthlyNetAvg,
       } : null,
-      // Dated one-time events: planned property-tax payment, promo payoffs due soon,
-      // and hand-entered events (financial_settings.planned_cash_events)
-      plannedCashEvents(promos, debts, propertyTaxRaw as PropertyTaxPlan | null, new Date().toISOString().slice(0, 10), 90,
-        getSetting(settings, 'planned_cash_events')),
+      runwayPlan.events,
+      runwayPlan.ledger,
     )
 
     // ── Deadlines (already in Supabase — fetched via API route) ──

@@ -1,0 +1,262 @@
+{
+ "source": "Checking Cash Flow doc",
+ "doc_url": "https://claude.ai/artifact/PKxwjCsE3f9zHk4WKW2Kvf",
+ "doc_rev": 24,
+ "as_of": "2026-12-04",
+ "starting_balance": 7058.26,
+ "through": "2027-02-28",
+ "net_per_check": 6207,
+ "note": "Mirrors Brandon's Checking Cash Flow doc (Chase checking 5332), kept current by his finances chat. Paychecks are not items: the app's Schwab schedule supplies the dates (Dec 18, Dec 31, Jan 15, Jan 29, Feb 12, Feb 26) and net_per_check the amount. Path shown: BCBS refund in, Chase Freedom paid Dec 31. Leaves out car lease, trade-in, Citi $7,110 extra and Christmas money, as the doc does. Loaded Dec 5, 2026 at his ask ('Match the app to it').",
+ "items": [
+  {
+   "date": "2026-12-05",
+   "amount": -30,
+   "label": "PayPal Credit autopay (est.)"
+  },
+  {
+   "date": "2026-12-05",
+   "amount": -1071.09,
+   "label": "HELOC payment"
+  },
+  {
+   "date": "2026-12-06",
+   "amount": -40,
+   "label": "Chase Freedom Unlimited minimum"
+  },
+  {
+   "date": "2026-12-09",
+   "amount": -40,
+   "label": "Chase Freedom minimum"
+  },
+  {
+   "date": "2026-12-10",
+   "amount": -2709.37,
+   "label": "Amex Gold statement"
+  },
+  {
+   "date": "2026-12-14",
+   "amount": -114,
+   "label": "Citi Diamond autopay"
+  },
+  {
+   "date": "2026-12-15",
+   "amount": -195,
+   "label": "BofA card minimum"
+  },
+  {
+   "date": "2026-12-15",
+   "amount": -2486.79,
+   "label": "Mortgage"
+  },
+  {
+   "date": "2026-12-18",
+   "amount": 456.66,
+   "label": "BCBS refund (date unknown)"
+  },
+  {
+   "date": "2026-12-18",
+   "amount": -560,
+   "label": "Citi Best Buy payoff (est.)"
+  },
+  {
+   "date": "2026-12-22",
+   "amount": -540.66,
+   "label": "Chase Prime Visa 9313 autopay"
+  },
+  {
+   "date": "2026-12-23",
+   "amount": -325,
+   "label": "Virginia FCU loan"
+  },
+  {
+   "date": "2026-12-25",
+   "amount": -15,
+   "label": "Farmers life policy (est.)"
+  },
+  {
+   "date": "2026-12-28",
+   "amount": -95,
+   "label": "Zelle to Lawrence Micci (est.)"
+  },
+  {
+   "date": "2026-12-28",
+   "amount": -357,
+   "label": "RH card"
+  },
+  {
+   "date": "2026-12-28",
+   "amount": -3423.74,
+   "label": "Amex Platinum statement"
+  },
+  {
+   "date": "2026-12-31",
+   "amount": 15000,
+   "label": "Family $15,000 (Dad, Mom, Virginia FCU)"
+  },
+  {
+   "date": "2026-12-31",
+   "amount": -2640,
+   "label": "Chase Freedom payoff (est.; Jan 29 if BCBS refund is late)"
+  },
+  {
+   "date": "2026-12-31",
+   "amount": -15000,
+   "label": "Property tax"
+  },
+  {
+   "date": "2027-01-01",
+   "amount": -340,
+   "label": "Apple Card (est.)"
+  },
+  {
+   "date": "2027-01-02",
+   "amount": -451,
+   "label": "PayPal Credit payoff"
+  },
+  {
+   "date": "2027-01-05",
+   "amount": -1083,
+   "label": "HELOC payment (est.)"
+  },
+  {
+   "date": "2027-01-06",
+   "amount": -40,
+   "label": "Chase Freedom Unlimited minimum (est.)"
+  },
+  {
+   "date": "2027-01-10",
+   "amount": -2500,
+   "label": "Amex Gold (est.)"
+  },
+  {
+   "date": "2027-01-14",
+   "amount": -114,
+   "label": "Citi Diamond autopay"
+  },
+  {
+   "date": "2027-01-15",
+   "amount": -195,
+   "label": "BofA card minimum"
+  },
+  {
+   "date": "2027-01-15",
+   "amount": -2486.79,
+   "label": "Mortgage"
+  },
+  {
+   "date": "2027-01-22",
+   "amount": -800,
+   "label": "Chase Prime Visa 9313 (est.)"
+  },
+  {
+   "date": "2027-01-25",
+   "amount": -15,
+   "label": "Farmers life policy (est.)"
+  },
+  {
+   "date": "2027-01-25",
+   "amount": -325,
+   "label": "Virginia FCU loan"
+  },
+  {
+   "date": "2027-01-26",
+   "amount": -95,
+   "label": "Zelle to Lawrence Micci (est.)"
+  },
+  {
+   "date": "2027-01-26",
+   "amount": -357,
+   "label": "RH card"
+  },
+  {
+   "date": "2027-01-28",
+   "amount": -1500,
+   "label": "Amex Platinum (est.)"
+  },
+  {
+   "date": "2027-01-29",
+   "amount": -420,
+   "label": "Mom repayment"
+  },
+  {
+   "date": "2027-01-29",
+   "amount": -459,
+   "label": "Extra to Citi (payoff map)"
+  },
+  {
+   "date": "2027-02-01",
+   "amount": -340,
+   "label": "Apple Card (est.)"
+  },
+  {
+   "date": "2027-02-05",
+   "amount": -1083,
+   "label": "HELOC payment (est.)"
+  },
+  {
+   "date": "2027-02-06",
+   "amount": -40,
+   "label": "Chase Freedom Unlimited minimum (est.)"
+  },
+  {
+   "date": "2027-02-10",
+   "amount": -2500,
+   "label": "Amex Gold (est.)"
+  },
+  {
+   "date": "2027-02-12",
+   "amount": -3618,
+   "label": "Chase Freedom Unlimited payoff (est.)"
+  },
+  {
+   "date": "2027-02-14",
+   "amount": -114,
+   "label": "Citi Diamond autopay"
+  },
+  {
+   "date": "2027-02-15",
+   "amount": -195,
+   "label": "BofA card minimum"
+  },
+  {
+   "date": "2027-02-15",
+   "amount": -2486.79,
+   "label": "Mortgage"
+  },
+  {
+   "date": "2027-02-22",
+   "amount": -800,
+   "label": "Chase Prime Visa 9313 (est.)"
+  },
+  {
+   "date": "2027-02-23",
+   "amount": -325,
+   "label": "Virginia FCU loan"
+  },
+  {
+   "date": "2027-02-25",
+   "amount": -15,
+   "label": "Farmers life policy (est.)"
+  },
+  {
+   "date": "2027-02-26",
+   "amount": -95,
+   "label": "Zelle to Lawrence Micci (est.)"
+  },
+  {
+   "date": "2027-02-26",
+   "amount": -357,
+   "label": "RH card"
+  },
+  {
+   "date": "2027-02-26",
+   "amount": -420,
+   "label": "Mom repayment"
+  },
+  {
+   "date": "2027-02-28",
+   "amount": -1500,
+   "label": "Amex Platinum (est.)"
+  }
+ ]
+}
