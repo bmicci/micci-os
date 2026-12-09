@@ -4,12 +4,12 @@ Living list of what's next. **Start every new session here**, then read the
 linked issue. One session per workstream; close the issue (and update this
 file) when it ships. Detailed context lives in each GitHub issue.
 
-Last updated: Dec 2, 2026 · Live at https://os.brandonmicci.com
+Last updated: Dec 6, 2026 · Live at https://os.brandonmicci.com
 
 **Current plan:** the Nov 2026 audit and four-phase game plan
 (https://claude.ai/artifact/9qum9yf3PeqAtsXmd3DSZs). Phase 1 (lock down)
-shipped in PR #69; Phase 2 (clean slate) shipped in PR #70; Phase 3 started
-with the daily log at `/today` (PR #77); Phase 4 is hardening, then the feature
+shipped in PR #69; Phase 2 (clean slate) shipped in PR #70; Phase 3 shipped
+the daily log at `/today` (PR #77), then freshness dots and weekly KPIs; Phase 4 is hardening, then the feature
 queue below. The money plan is strategic plan v17, live at `/finance/plan`
 (PRs #71–72).
 
@@ -33,10 +33,11 @@ queue below. The money plan is strategic plan v17, live at `/finance/plan`
 | Add repo secret `BRANDONMICCI_WEB_SUPABASE_ANON_KEY`, then merge **PR #68** (keep-alive) | Stops brandonmicci-web pause warnings |
 | `/financial` → Debt Payoff → **✓ Mark paid** on Chase Freedom Unlim BT3 (expired Oct 9) and any other paid promo; update or mark paid the 14 manual debts last edited May–Jul | Accurate debt list and runway |
 | `/tasks`: clear the 4 overdue action items (26 open) | Clean Action Center |
-| Say yes to the weekday briefs routine (Money, AI News, Markets; `docs/BRIEFS_RUNNER.md`); later, decide whether to try the API-key runner | Briefs refill after the Grok bots were cancelled |
+| Later: decide whether to try the briefs API-key runner (`docs/BRIEFS_RUNNER.md`); the weekday Claude routine is live | Briefs without routine limits |
 | Connect **CUTX** (HELOC), **Wealthfront**, **401k provider** in `/import`; Plaid → *Add details* on **Amex** and **BofA** | Live HELOC/savings/retirement balances, statement findings (#32) |
 | Send **dad loan** details (balance, rate, payment, pay day) and explain the **BofA −$13,000** deposit on Sep 9 | Debt list, #39 |
-| Send the daily-tracking "full MD" | Phase 3 daily log fields |
+| Send the daily-tracking "full MD" | More weekly KPI fields (KPIs use today's check-in fields) |
+| Log the evening check-in at `/health/checkin` (none logged yet as of Dec 6) | Weekly habit, sleep and energy KPIs |
 | Register **WHOOP** + **Withings** developer apps, add their env vars | #34, #35 |
 | Create **Postmark** account (inbound server) | #33 |
 | Supabase SQL editor: delete the test brief `delete from briefs where doc_key = '2000-01-01-test';` | Clean briefs history |
@@ -61,8 +62,8 @@ Suggested order — top first. Audit items have no issue number yet.
 
 | # | Item | Area | Blocked on |
 |---|---|---|---|
-| audit | Phase 3, rest: dashboard freshness dots, weekly KPIs from daily rows (`/today` shipped in #77) | platform | the "full MD" helps |
-| shipping | Debt deadlines on `/finance/plan`: "0% promo countdown" card, live from `promo_deadlines` (logic in `src/lib/finance/promoCountdown.ts`) | finance | Brandon's merge |
+| shipping | Phase 3, rest: freshness dots on dashboard cards, weekly KPIs from the `/today` rows (`src/lib/freshness.ts`, `src/lib/weeklyKpis.ts`) | platform | Brandon's merge |
+| next | Cash projection gaps: paycheck in the checking plan ($6,207 vs actual $6,376.90), car lease, trade-in, Christmas money, refund-late path (`src/lib/finance/checkingPlan.ts`) | finance | — |
 | audit | Tests for `txnAggregate` (burn, categories). CI runs tests + type check only: add lint, build, coverage | platform | — |
 | audit | Supabase cleanup migration: per-user RLS, merge duplicate policies, index foreign keys | platform | Brandon's approval to apply |
 | audit | Replace `xlsx` (no patched npm release); vitest 3 → 5 | platform | — |
@@ -84,7 +85,11 @@ Suggested order — top first. Audit items have no issue number yet.
 ## 4 · Shipped (recent)
 | PR | What |
 |---|---|
-| (open) | Job search shrunk to a light **Network** tracker at `/pipeline` (sidebar → Occasional); old `job_*` UI and `/api/job-search` removed, tables kept; Home brief tab hidden; in-app chat no longer says he's job hunting |
+| (open) | Dashboard **freshness dots** (bank sync, briefs, check-in, prices, debts, tasks) on each card plus a "Data" strip; **This week** KPI card (check-ins, habits, sleep, energy, actions done, spend vs last week); `/today` six-week KPI table |
+| #83 | Runway follows `financial_settings.checking_plan` (the Checking Cash Flow doc) day by day through Feb 28, 2027 |
+| #82 | Plan on the real Schwab paycheck when an actual net is recorded |
+| #81 | Master Plan: 0% promo countdown, live from `promo_deadlines` |
+| #80 | Job search shrunk to a light **Network** tracker at `/pipeline` (sidebar → Occasional); old `job_*` UI and `/api/job-search` removed, tables kept; Home brief tab hidden; in-app chat no longer says he's job hunting |
 | #77 | `/today` daily log: top 3 actions, evening check-in streak, money today |
 | #78 | Runway counts hand-entered one-time events (`financial_settings.planned_cash_events`), first the $15K gift on Dec 15 |
 | #76 | Dashboard: Schwab role card replaces the job pipeline feed |

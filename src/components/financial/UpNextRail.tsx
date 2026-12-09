@@ -19,10 +19,12 @@ function whenLabel(daysAway: number, date: string): string {
   return new Date(date + 'T00:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
 }
 
-export default function UpNextRail({ items, limit = 8, compact = false }: {
+export default function UpNextRail({ items, limit = 8, compact = false, headerExtra }: {
   items: UpcomingItem[]
   limit?: number
   compact?: boolean
+  /** Optional node beside the title (the dashboard's freshness dot). */
+  headerExtra?: React.ReactNode
 }) {
   const shown = items.slice(0, limit)
   const billTotal = items.filter(i => i.kind === 'bill').reduce((s, i) => s + (i.amount ?? 0), 0)
@@ -30,8 +32,8 @@ export default function UpNextRail({ items, limit = 8, compact = false }: {
   return (
     <div className={compact ? '' : 'glass-card p-5'}>
       <div className="flex items-baseline justify-between mb-2">
-        <h3 className="text-[13px] font-bold" style={{ color: 'var(--text-primary)' }}>
-          📅 Up Next
+        <h3 className="text-[13px] font-bold flex items-center gap-2" style={{ color: 'var(--text-primary)' }}>
+          📅 Up Next{headerExtra}
         </h3>
         <span className="text-[10.5px]" style={{ color: 'var(--text-muted)' }}>
           next 45 days{billTotal > 0 ? ` · ~$${Math.round(billTotal).toLocaleString()} in bills` : ''}

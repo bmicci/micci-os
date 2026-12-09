@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { ListChecks, Moon, Wallet, Flame, ArrowRight } from 'lucide-react'
+import { ListChecks, Moon, Wallet, Flame, ArrowRight, CalendarRange } from 'lucide-react'
 import { createServiceClient } from '@/lib/supabase/service'
 import { createClient } from '@/lib/supabase/server'
 import { getFinancialData } from '@/lib/financial-data-service'
@@ -10,6 +10,9 @@ import { shiftDay } from '@/lib/health/dates'
 import type { HealthDailyRow } from '@/lib/health/overview'
 import { checkinStatus, dueThisWeek, nextPayday, pickTopActions, whenLabel } from '@/lib/today'
 import { requireOwnerPage } from '@/lib/supabase/require-user'
+import { weeklyKpis } from '@/lib/weeklyKpis'
+import { kpiWindowStart, loadKpiTxns } from '@/lib/freshnessLoader'
+import { WeeklyKpiTable } from '@/components/dashboard/WeeklyKpis'
 
 export const dynamic = 'force-dynamic'
 export const metadata = { title: 'Today — Micci OS' }
@@ -21,6 +24,7 @@ export const metadata = { title: 'Today — Micci OS' }
 //   2. Evening check-in + streak (health_daily ← /health/checkin)
 //   3. Money today: liquid cash, next payday, bills and promo cliffs this week
 //   4. This morning's brief headlines
+//   5. Weekly KPIs: the last six weeks of these rows (src/lib/weeklyKpis.ts)
 // Derivations live in src/lib/today.ts.
 // ═══════════════════════════════════════════════════════════════════════════
 
@@ -37,13 +41,15 @@ export default async function TodayPage() {
   const service = createServiceClient()
   const today = chicagoToday()
 
-  const [data, dailyRes, headlines] = await Promise.all([
+  const KPI_WEEKS = 6
+  const [data, dailyRes, headlines, kpiTxns] = await Promise.all([
     getFinancialData(),
     // health_daily is service-role only (deny-all RLS), like /health.
     service
       ? service.from('health_daily').select('*').gte('day', shiftDay(today, -400)).order('day', { ascending: true })
       : Promise.resolve({ data: null }),
     loadBriefHeadlines(service, await createClient(), today).catch(() => []),
+    loadKpiTxns(service, kpiWindowStart(today, KPI_WEEKS)).catch(() => null),
   ])
 
   const { assets, actionItems, upcoming, runwayProjection } = data
@@ -52,7 +58,9 @@ export default async function TodayPage() {
   const openCount = actionItems.filter(i => (i.status ?? 'active') === 'active').length
   const due = dueThisWeek(upcoming, today)
   const pay = nextPayday(runwayProjection.employment, today)
-  const checkin = checkinStatus((dailyRes.data ?? []) as HealthDailyRow[], today)
+  const dailyRows = (dailyRes.data ?? []) as HealthDailyRow[]
+  const checkin = checkinStatus(dailyRows, today)
+  const weeks = weeklyKpis({ daily: dailyRows, actions: actionItems, txns: kpiTxns }, today, KPI_WEEKS)
   const freshBriefs = headlines.filter(h => h.fresh)
 
   return (
@@ -199,6 +207,21 @@ export default async function TodayPage() {
           <MorningOverview headlines={headlines} today={today} compact />
         </section>
       )}
+
+      {/* ── 5. Weekly KPIs — these rows by week, newest first ── */}
+      <section id="weekly" className="glass-card p-5 scroll-mt-6">
+        <div className="flex justify-between items-baseline mb-2">
+          <h2 className="text-[13px] font-bold text-[var(--text-primary)] flex items-center gap-2">
+            <CalendarRange size={14} strokeWidth={2} className="text-[var(--accent-cyan)]" /> Weekly KPIs
+          </h2>
+          <span className="text-[11px] text-[var(--text-muted)]">Mon–Sun · last {KPI_WEEKS} weeks</span>
+        </div>
+        <WeeklyKpiTable weeks={weeks} />
+        <p className="text-[11px] text-[var(--text-muted)] mt-3">
+          Habits are hits over the check-ins that answered them. Done counts action items closed that week; spend is
+          charges minus refunds, without transfers or card payments.
+        </p>
+      </section>
     </div>
   )
 }

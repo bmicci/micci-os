@@ -12,6 +12,12 @@ import { createClient } from '@/lib/supabase/server'
 import { chicagoToday, loadBriefHeadlines } from '@/lib/briefsOverview'
 import { daysUntil, dueLabel } from '@/lib/finance/due'
 import { requireOwnerPage } from '@/lib/supabase/require-user'
+import { computeFreshness } from '@/lib/freshness'
+import { kpiWindowStart, lastCheckinDay, loadDailyRows, loadFreshnessTimestamps, loadKpiTxns } from '@/lib/freshnessLoader'
+import { weeklyKpis } from '@/lib/weeklyKpis'
+import { shiftDay } from '@/lib/health/dates'
+import { FreshnessDot, FreshnessStrip } from '@/components/dashboard/FreshnessDot'
+import { WeeklyKpiCard } from '@/components/dashboard/WeeklyKpis'
 
 export const dynamic = 'force-dynamic'
 export const metadata = { title: 'Command Center — Micci OS' }
@@ -24,6 +30,8 @@ export const metadata = { title: 'Command Center — Micci OS' }
 //   3. Money this month — mini in/out + upcoming deadline pills
 //   4. Current role — the accepted offer (Schwab), where the job pipeline was
 //   5. Section pulses
+// Each card carries a freshness dot for its data source (src/lib/freshness.ts)
+// and "This week" rolls the /today rows up by week (src/lib/weeklyKpis.ts).
 // ═══════════════════════════════════════════════════════════════════════════
 
 function fmtRound(n: number): string {
@@ -38,13 +46,27 @@ export default async function DashboardPage() {
   const supabase = createServiceClient()
 
   const todayCT = chicagoToday()
-  const [data, protocolsRes, goalsRes, perksRes, briefHeadlines] = await Promise.all([
+  const KPI_WEEKS = 2
+  const kpiSince = kpiWindowStart(todayCT, KPI_WEEKS)
+  const [data, protocolsRes, goalsRes, perksRes, briefHeadlines, stamps, daily, kpiTxns] = await Promise.all([
     getFinancialData(),
     supabase?.from('hormone_protocols').select('name, dosage, day_of_week, time_of_day, is_active').eq('is_active', true) ?? Promise.resolve({ data: null }),
     supabase?.from('goals').select('id', { count: 'exact', head: true }).eq('status', 'active') ?? Promise.resolve({ count: null }),
     supabase?.from('perk_credits').select('amount, used, used_amount') ?? Promise.resolve({ data: null }),
     loadBriefHeadlines(supabase, await createClient(), todayCT).catch(() => []),
+    loadFreshnessTimestamps(supabase).catch(() => ({ bankSyncs: [], pricesAt: null, debtsAt: null, tasksAt: null })),
+    // Check-ins: far enough back to find the last logged day, not just the KPI weeks.
+    loadDailyRows(supabase, shiftDay(todayCT, -120)).catch(() => []),
+    loadKpiTxns(supabase, kpiSince).catch(() => null),
   ])
+
+  // ── Derived: freshness dots + weekly KPIs ──
+  const fresh = computeFreshness({
+    ...stamps,
+    briefDates: briefHeadlines.map(h => h.date),
+    lastCheckin: lastCheckinDay(daily, todayCT),
+  })
+  const kpiWeeks = weeklyKpis({ daily, actions: data.actionItems, txns: kpiTxns }, todayCT, KPI_WEEKS)
 
   // ── Derived: runway & money ──
   // Cliff-aware: walks day by day so a confirmed income cutoff (e.g. TWC
@@ -130,7 +152,7 @@ export default async function DashboardPage() {
         </div>
         {portfolio && (
           <div className="text-right">
-            <div className="text-[11px] uppercase tracking-wider text-[var(--text-muted)]">Portfolio today</div>
+            <div className="text-[11px] uppercase tracking-wider text-[var(--text-muted)] flex items-center justify-end gap-1.5">Portfolio today <FreshnessDot f={fresh.prices} /></div>
             <div className="font-mono font-bold text-[15px]" style={{ color: portfolio.dayChange >= 0 ? '#22c55e' : '#ef4444' }}>
               {portfolio.dayChange >= 0 ? '▲' : '▼'} {fmtRound(Math.abs(portfolio.dayChange))} ({portfolio.dayChangePct >= 0 ? '+' : ''}{portfolio.dayChangePct}%)
             </div>
@@ -138,11 +160,14 @@ export default async function DashboardPage() {
         )}
       </div>
 
+      {/* ── How current each source is — dots repeat on the cards below ── */}
+      <FreshnessStrip map={fresh} />
+
       {/* ── This morning — every brief's headline, links into /briefs ── */}
       {briefHeadlines.some(h => h.date) && (
         <section>
           <div className="flex items-baseline justify-between mb-2">
-            <h2 className="text-[12px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">This morning</h2>
+            <h2 className="text-[12px] font-semibold uppercase tracking-wider text-[var(--text-muted)] flex items-center gap-2">This morning <FreshnessDot f={fresh.briefs} /></h2>
             <Link href="/briefs" className="text-[12px] text-[var(--text-muted)] hover:text-[var(--accent-cyan)]">All briefs →</Link>
           </div>
           <MorningOverview headlines={briefHeadlines} today={todayCT} compact />
@@ -159,7 +184,7 @@ export default async function DashboardPage() {
           <div className="font-mono text-[22px] font-bold" style={{ color: '#f59e0b' }}>
             {runwayMonths === Infinity ? '∞' : `${runwayMonths.toFixed(1)} mo`}
           </div>
-          <div className="text-[10px] uppercase tracking-widest text-[var(--text-muted)]">Cash runway</div>
+          <div className="text-[10px] uppercase tracking-widest text-[var(--text-muted)] flex items-center gap-1.5">Cash runway <FreshnessDot f={fresh.bank} /></div>
         </div>
         <div className="flex-1 min-w-[140px] h-2 rounded-full relative" style={{ background: 'rgba(255,255,255,0.08)' }}>
           <div className="absolute inset-y-0 left-0 rounded-full"
@@ -245,7 +270,7 @@ export default async function DashboardPage() {
         {/* Today — across everything */}
         <div className="lg:col-span-2 glass-card p-5">
           <div className="flex justify-between items-baseline mb-2">
-            <h3 className="text-[13px] font-bold text-[var(--text-primary)] flex items-center gap-2"><ClipboardList size={14} strokeWidth={2} className="text-[var(--accent-cyan)]" /> Today — across everything</h3>
+            <h3 className="text-[13px] font-bold text-[var(--text-primary)] flex items-center gap-2"><ClipboardList size={14} strokeWidth={2} className="text-[var(--accent-cyan)]" /> Today — across everything <FreshnessDot f={fresh.tasks} /></h3>
             <span className="text-[10px] text-[var(--text-muted)]">{dateLabel}</span>
           </div>
 
@@ -297,7 +322,7 @@ export default async function DashboardPage() {
 
         {/* Money — this month */}
         <div className="glass-card p-5 flex flex-col">
-          <h3 className="text-[13px] font-bold text-[var(--text-primary)] mb-2 flex items-center gap-2"><ArrowLeftRight size={14} strokeWidth={2} className="text-[var(--accent-cyan)]" /> Money — this month</h3>
+          <h3 className="text-[13px] font-bold text-[var(--text-primary)] mb-2 flex items-center gap-2"><ArrowLeftRight size={14} strokeWidth={2} className="text-[var(--accent-cyan)]" /> Money — this month <FreshnessDot f={fresh.bank} /></h3>
           <div className="flex items-end gap-[3px] h-[64px]">
             {flows.map(f => (
               <div key={f.month} className="flex-1 h-full flex items-end gap-[2px]" title={`${f.month}: in ${fmtRound(f.income)} / out ${fmtRound(f.spend)}`}>
@@ -365,12 +390,15 @@ export default async function DashboardPage() {
         </div>
       </div>
 
+      {/* ── This week — the /today rows rolled up, vs last week ── */}
+      <WeeklyKpiCard weeks={kpiWeeks} freshness={fresh.checkin} />
+
       {/* ── 4. Current role — replaces the job-search pipeline ── */}
       {role && <RoleCard role={role} />}
 
       {/* ── Up Next: bills, promo cliffs, due actions ── */}
       <div className="glass-card p-5">
-        <UpNextRail items={upcoming} limit={8} compact />
+        <UpNextRail items={upcoming} limit={8} compact headerExtra={<FreshnessDot f={fresh.debts} />} />
       </div>
 
       {/* ── 5. Section pulses ── */}
