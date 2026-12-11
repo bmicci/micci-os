@@ -1,4 +1,5 @@
 import CashFlowModel, { type CashFlowLive } from '@/components/financial/simulators/CashFlowModel'
+import CheckingPlanCard from '@/components/financial/CheckingPlanCard'
 import { getFinancialData } from '@/lib/financial-data-service'
 import { createServiceClient } from '@/lib/supabase/service'
 import { plannedCashEvents, type PropertyTaxPlan } from '@/lib/finance/cashEvents'
@@ -54,6 +55,11 @@ export default async function CashFlowPage() {
         </p>
       </header>
       <div className="flex-1 overflow-y-auto">
+        {data.runwayProjection.checkingPlan && (
+          <div className="px-4 md:px-6 pt-4">
+            <CheckingPlanCard plan={data.runwayProjection.checkingPlan} />
+          </div>
+        )}
         <CashFlowModel live={live} />
       </div>
     </div>
