@@ -283,7 +283,7 @@ export default function PerksTab({ initialCredits, initialMrBalance, mrAsOf }: {
         </div>
 
         {/* Value at different redemption rates */}
-        <div className="grid grid-cols-3 gap-3 mb-4">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
           <div
             className="p-3 rounded-lg text-center"
             style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)' }}

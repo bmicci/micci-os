@@ -40,7 +40,7 @@ export default async function TasksPage() {
   return (
     <div className="flex flex-col min-h-full">
       <header
-        className="shrink-0 px-6 py-4"
+        className="shrink-0 px-4 sm:px-6 py-4"
         style={{
           background: 'var(--bg-elevated)',
           borderBottom: '1px solid var(--glass-line)',

@@ -128,7 +128,7 @@ export default async function BriefsPage({
 function Shell({ subtitle, children }: { subtitle?: string; children: React.ReactNode }) {
   return (
     <div className="flex flex-col h-full">
-      <div className="px-6 md:px-10 pt-8 pb-4 shrink-0">
+      <div className="px-4 sm:px-6 md:px-10 pt-8 pb-4 shrink-0">
         <h1 className="text-3xl font-bold gradient-text mb-1">Briefs</h1>
         <p className="text-[var(--text-secondary)] text-sm">
           {subtitle ? `${subtitle} · ` : ''}Micci Daily · every morning brief in one place

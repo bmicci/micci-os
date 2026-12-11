@@ -149,7 +149,7 @@ export default async function FinancialPage() {
     <div className="flex flex-col min-h-full">
       {/* Header */}
       <header
-        className="shrink-0 px-6 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2"
+        className="shrink-0 px-4 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2"
         style={{
           background: 'var(--bg-elevated)',
           borderBottom: '1px solid var(--glass-line)',

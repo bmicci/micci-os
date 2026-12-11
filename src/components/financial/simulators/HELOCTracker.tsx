@@ -320,7 +320,8 @@ function AccountTable({
                 {fmt(total)} total
               </span>
             </div>
-            <table className="w-full text-sm">
+            <div className="overflow-x-auto">
+            <table className="w-full text-sm min-w-[560px]">
               <thead>
                 <tr>
                   {['Account', 'Balance', 'Rate', 'Min Pmt', 'Deadline', ''].map(h => (
@@ -410,6 +411,7 @@ function AccountTable({
                 })}
               </tbody>
             </table>
+            </div>
           </div>
         )
       })}

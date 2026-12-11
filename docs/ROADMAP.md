@@ -69,7 +69,7 @@ Suggested order — top first. Audit items have no issue number yet.
 | audit | Replace `xlsx` (no patched npm release); vitest 3 → 5 | platform | — |
 | audit | Encrypt Plaid access tokens (Vault) | platform | — |
 | audit | `loading.tsx` / `error.tsx`, simpler nav | design | — |
-| #54 | Mobile-first layouts for every page | design | — |
+| #54 | Mobile-first layouts for every page. Shell pass in review (Dec 11): safe-area viewport, `h-dvh` shell, tab bar Home/Today/Money/Health/Actions, phone-sized AI chat, 16px fields (no iOS zoom), 16px page padding, stacked grids, scrolling tables, touch-visible edit buttons. Left: card views for the Master Plan tables | design | Brandon's merge |
 | #42 | Claude connector OAuth (retire secret URL; also fixes the 60s GET timeouts) | platform | — |
 | #41 | Claude connector: health + labs tools | platform | — |
 | #39 | Recategorize CUTX HELOC draws as Transfer | finance | BofA $13K answer (partial) |

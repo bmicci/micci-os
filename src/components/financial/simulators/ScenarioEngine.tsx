@@ -122,7 +122,7 @@ export default function ScenarioEngine({ live }: { live?: ScenarioLiveTotals }) 
   const baseline = comparisonScenarios.find(s => s.isBaseline) ?? comparisonScenarios[0]
 
   return (
-    <div className="flex flex-col p-6 gap-6">
+    <div className="flex flex-col p-4 sm:p-6 gap-6">
       {/* Tab nav */}
       <div className="flex items-center justify-between">
         <div className="flex gap-1">

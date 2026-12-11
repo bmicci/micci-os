@@ -214,7 +214,7 @@ export default function GoalProgressPanel({
               </span>
               <button
                 onClick={() => removeMilestone(m.id)}
-                className="opacity-0 group-hover:opacity-100 text-[10px] transition-opacity"
+                className="[@media(hover:hover)]:opacity-0 group-hover:opacity-100 text-[10px] transition-opacity"
                 style={{ color: '#ef4444', background: 'none', border: 'none', cursor: 'pointer' }}
               >
                 ×
