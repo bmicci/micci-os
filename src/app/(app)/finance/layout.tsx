@@ -24,7 +24,7 @@ export default function FinanceSimulatorLayout({ children }: { children: React.R
       <div className="flex flex-col min-h-full">
         {/* Sub-nav bar */}
         <nav
-          className="shrink-0 flex items-center gap-1 px-6 py-2 overflow-x-auto"
+          className="shrink-0 flex items-center gap-1 px-3 sm:px-6 py-2 overflow-x-auto no-scrollbar"
           style={{
             background: 'var(--bg-elevated)',
             borderBottom: '1px solid var(--glass-line)',

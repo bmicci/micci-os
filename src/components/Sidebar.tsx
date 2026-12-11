@@ -60,10 +60,17 @@ const OCCASIONAL_ITEMS: { href: string; label: string; icon: LucideIcon }[] = [
   { href: "/pipeline", label: "Network", icon: Users },
 ];
 
-// Phone tab bar: the four most-used sections; everything else (Import,
-// Planner, simulators, …) lives in the "More" sheet. Previously the bar
-// showed NAV_ITEMS.slice(0, 5), leaving half the app unreachable on mobile.
-const MOBILE_TABS = ["/dashboard", "/financial", "/health", "/tasks"];
+// Phone tab bar: the five daily sections, with short labels so they fit a
+// 375px screen; everything else (Briefs, Import, Planner, simulators, …)
+// lives in the "More" sheet. Today joined the bar when /today shipped (#77).
+const MOBILE_TABS: { href: string; label: string }[] = [
+  { href: "/dashboard", label: "Home" },
+  { href: "/today", label: "Today" },
+  { href: "/financial", label: "Money" },
+  { href: "/health", label: "Health" },
+  { href: "/tasks", label: "Actions" },
+];
+const MOBILE_TAB_HREFS = MOBILE_TABS.map(t => t.href);
 
 export default function Sidebar() {
   const pathname = usePathname();
@@ -292,9 +299,9 @@ export default function Sidebar() {
         </div>
       )}
 
-      {/* ── Mobile bottom tab bar: 4 main sections + More ── */}
+      {/* ── Mobile bottom tab bar: 5 daily sections + More ── */}
       <nav
-        className="md:hidden fixed bottom-0 left-0 right-0 flex items-center justify-around z-50"
+        className="md:hidden fixed bottom-0 left-0 right-0 flex items-stretch z-50 px-1"
         style={{
           background: "rgba(13, 19, 48, 0.72)",
           borderTop: "1px solid var(--glass-line)",
@@ -304,30 +311,34 @@ export default function Sidebar() {
           paddingBottom: "env(safe-area-inset-bottom)",
         }}
       >
-        {NAV_ITEMS.filter(i => MOBILE_TABS.includes(i.href)).map(({ href, label, icon: Icon, exact }) => {
+        {MOBILE_TABS.map(({ href, label }) => {
+          const item = NAV_ITEMS.find(i => i.href === href);
+          if (!item) return null;
+          const { icon: Icon, exact } = item;
           const active = isActive(href, exact) && !moreOpen;
           return (
             <Link
               key={href}
               href={href}
-              className="flex flex-col items-center gap-1 px-3 py-2 text-xs transition-all duration-150"
+              aria-current={active ? "page" : undefined}
+              className="flex-1 min-w-0 h-full flex flex-col items-center justify-center gap-1 text-[11px] transition-all duration-150"
               style={{
                 color: active ? "var(--accent-cyan)" : "var(--text-muted)",
                 textDecoration: "none",
               }}
             >
               <Icon size={20} strokeWidth={active ? 2.2 : 1.75} />
-              <span className="font-medium">{label.split(" ")[0]}</span>
+              <span className="font-medium truncate max-w-full">{label}</span>
             </Link>
           );
         })}
         {(() => {
-          // "More" lights up when the current page isn't one of the 4 tabs
-          const onOther = !NAV_ITEMS.some(i => MOBILE_TABS.includes(i.href) && isActive(i.href, i.exact));
+          // "More" lights up when the current page isn't one of the 5 tabs
+          const onOther = !NAV_ITEMS.some(i => MOBILE_TAB_HREFS.includes(i.href) && isActive(i.href, i.exact));
           const active = moreOpen || onOther;
           return (
             <button onClick={() => setMoreOpen(o => !o)} aria-expanded={moreOpen} aria-label="More sections"
-              className="flex flex-col items-center gap-1 px-3 py-2 text-xs"
+              className="flex-1 min-w-0 h-full flex flex-col items-center justify-center gap-1 text-[11px]"
               style={{ color: active ? "var(--accent-cyan)" : "var(--text-muted)", background: "none", border: "none" }}>
               <LayoutGrid size={20} strokeWidth={active ? 2.2 : 1.75} />
               <span className="font-medium">More</span>

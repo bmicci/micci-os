@@ -313,7 +313,7 @@ export default function ActionHub({ initialItems }: { initialItems: ActionItem[]
   // ── Render ────────────────────────────────────────────────────────────────
 
   return (
-    <div className="p-6 max-w-[900px] mx-auto w-full space-y-5">
+    <div className="p-4 sm:p-6 max-w-[900px] mx-auto w-full space-y-5">
 
       {/* Legacy import banner */}
       {legacy.length > 0 && (
@@ -488,7 +488,7 @@ export default function ActionHub({ initialItems }: { initialItems: ActionItem[]
                     </span>
                   )}
                   <button onClick={() => openEdit(item)}
-                    className="shrink-0 opacity-0 group-hover:opacity-60 hover:!opacity-100 transition-opacity"
+                    className="shrink-0 opacity-60 [@media(hover:hover)]:opacity-0 group-hover:opacity-60 hover:!opacity-100 transition-opacity"
                     style={{ color: 'var(--text-secondary)', background: 'none', border: 'none', cursor: 'pointer' }}
                     title="Edit">
                     <Pencil size={13} />

@@ -26,7 +26,7 @@ export default async function CompaniesPage() {
   ]
 
   return (
-    <div className="px-6 md:px-10 py-8 space-y-5 max-w-[1200px]">
+    <div className="px-4 sm:px-6 md:px-10 py-6 md:py-8 space-y-5 max-w-[1200px]">
       <div>
         <Link href="/pipeline" className="text-[12px]" style={{ color: 'var(--accent-cyan)', textDecoration: 'none' }}>← Network</Link>
         <h1 className="text-2xl font-bold gradient-text mt-1">Companies</h1>

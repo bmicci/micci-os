@@ -12,7 +12,7 @@ export default async function ImportPage() {
   await requireOwnerPage()
   return (
     <div
-      className="flex flex-col gap-6 p-6 md:p-8 max-w-5xl mx-auto w-full"
+      className="flex flex-col gap-6 p-4 sm:p-6 md:p-8 max-w-5xl mx-auto w-full"
       style={{ minHeight: '100%' }}
     >
       {/* Header */}
