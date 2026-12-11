@@ -66,7 +66,7 @@ function MasonryGrid({ items, onDelete, deletingId }: {
             />
             {/* Hover overlay */}
             <div
-              className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col justify-between rounded-xl"
+              className="absolute inset-0 [@media(hover:hover)]:opacity-0 group-hover:opacity-100 transition-opacity flex flex-col justify-between rounded-xl"
               style={{ background: 'linear-gradient(to bottom, rgba(0,0,0,0.05) 0%, rgba(0,0,0,0.75) 100%)' }}
             >
               <div className="flex justify-end p-2">
@@ -307,7 +307,7 @@ export default function VisionBoardView() {
       {showModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4"
           style={{ background: 'rgba(0,0,0,0.75)', backdropFilter: 'blur(8px)' }}>
-          <div className="w-full max-w-md rounded-2xl p-6" style={{ background: '#0f0f1a', border: '1px solid rgba(201,168,76,0.35)' }}>
+          <div className="w-full max-w-md rounded-2xl p-5 sm:p-6 max-h-[90dvh] overflow-y-auto" style={{ background: '#0f0f1a', border: '1px solid rgba(201,168,76,0.35)' }}>
             <h3 style={{ color: '#e8c97a', fontSize: 18, fontWeight: 700, marginBottom: 4 }}>
               Add {pendingFiles.length} Image{pendingFiles.length !== 1 ? 's' : ''}
             </h3>

@@ -73,11 +73,12 @@ export default function PaycheckSimulator() {
   ] : []
 
   return (
-    <div className="flex flex-col lg:flex-row gap-6 h-full min-h-0 p-6">
+    <div className="flex flex-col lg:flex-row gap-6 h-full min-h-0 p-4 sm:p-6">
       {/* ── Left: Inputs ── */}
       <aside
-        className="lg:w-80 shrink-0 flex flex-col gap-4 overflow-y-auto"
-        style={{ maxHeight: 'calc(100vh - 180px)' }}
+        // Side-by-side scroll panes on desktop only; on a phone the two
+        // stack and the page scrolls as one (nested scroll areas trap swipes)
+        className="lg:w-80 shrink-0 flex flex-col gap-4 lg:overflow-y-auto lg:max-h-[calc(100vh_-_180px)]"
       >
         <div className="flex items-center justify-between">
           <h2 className="text-sm font-semibold gradient-text">Inputs</h2>
@@ -214,7 +215,7 @@ export default function PaycheckSimulator() {
       </aside>
 
       {/* ── Right: Output ── */}
-      <main className="flex-1 min-w-0 overflow-y-auto" style={{ maxHeight: 'calc(100vh - 180px)' }}>
+      <main className="flex-1 min-w-0 lg:overflow-y-auto lg:max-h-[calc(100vh_-_180px)]">
         {/* View toggle */}
         <div className="flex items-center gap-1 mb-5">
           {(['stub', 'annual'] as ViewMode[]).map(v => (

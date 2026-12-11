@@ -60,7 +60,7 @@ export default async function InvestmentsPage() {
 
   return (
     <div className="flex flex-col min-h-full">
-      <header className="shrink-0 px-6 py-4" style={{ borderBottom: '1px solid var(--glass-line)' }}>
+      <header className="shrink-0 px-4 sm:px-6 py-4" style={{ borderBottom: '1px solid var(--glass-line)' }}>
         <h1 className="text-lg font-bold gradient-text">📈 Investment Portfolio</h1>
         <p className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>
           IRA-3509 · {positions.filter(p => Number(p.shares) > 0).length} active positions · {goal.yearEndTarget ? `Year-end target: $${Math.round(goal.yearEndTarget).toLocaleString('en-US')}` : 'No year-end target set'}

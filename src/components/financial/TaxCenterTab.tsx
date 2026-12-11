@@ -284,8 +284,8 @@ export default function TaxCenterTab({ plan2026 }: { plan2026?: TaxPlan2026 | nu
       {/* ── YoY History Table ─────────────────────────────────────────────── */}
       <div>
         <SectionTitle>Filing History</SectionTitle>
-        <div className="rounded-2xl overflow-hidden" style={{ border: '1px solid var(--card-border)' }}>
-          <table className="w-full text-sm">
+        <div className="rounded-2xl overflow-x-auto" style={{ border: '1px solid var(--card-border)' }}>
+          <table className="w-full text-sm min-w-[560px]">
             <thead>
               <tr style={{ background: 'rgba(var(--accent-rgb), 0.05)', borderBottom: '1px solid var(--glass-line)' }}>
                 {['Year', 'Gross', 'Withheld', 'Tax Owed', 'Balance', 'Eff. Rate', 'Deductions', 'Status'].map(h => (

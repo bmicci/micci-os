@@ -22,7 +22,7 @@ export default async function TaxPage() {
   return (
     <div className="flex flex-col min-h-full">
       <header
-        className="shrink-0 px-6 py-4"
+        className="shrink-0 px-4 sm:px-6 py-4"
         style={{ borderBottom: '1px solid var(--glass-line)' }}
       >
         <div className="flex items-center justify-between gap-3">

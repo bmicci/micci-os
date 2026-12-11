@@ -127,7 +127,7 @@ function IdeaCard({ idea, onStatusCycle, onEdit, onDelete }: {
       {idea.notes && (
         <p className="text-xs leading-relaxed" style={{ color: 'var(--text-secondary)' }}>{idea.notes}</p>
       )}
-      <div className="flex gap-2 mt-3 opacity-0 group-hover:opacity-100 transition-opacity">
+      <div className="flex gap-2 mt-3 [@media(hover:hover)]:opacity-0 group-hover:opacity-100 transition-opacity">
         <button onClick={onEdit} className="text-[10px] px-2 py-0.5 rounded"
           style={{ background: 'rgba(255,255,255,0.07)', color: 'var(--text-secondary)' }}>
           Edit
@@ -154,7 +154,7 @@ function PhotoGrid({ photos, onDelete, deletingId }: {
           style={{ breakInside: 'avoid', marginBottom: 10, display: 'inline-block', width: '100%' }}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={item.image_url} alt={item.title ?? 'House inspiration'} loading="lazy" className="w-full block rounded-xl" />
-          <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col justify-between rounded-xl"
+          <div className="absolute inset-0 [@media(hover:hover)]:opacity-0 group-hover:opacity-100 transition-opacity flex flex-col justify-between rounded-xl"
             style={{ background: 'linear-gradient(to bottom, rgba(0,0,0,0.05) 0%, rgba(0,0,0,0.7) 100%)' }}>
             <div className="flex justify-end p-2">
               <button onClick={() => onDelete(item)} disabled={deletingId === item.id}
@@ -196,7 +196,7 @@ function IdeaModal({ initial, defaultRoom, onSave, onClose }: {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4"
       style={{ background: 'rgba(0,0,0,0.75)', backdropFilter: 'blur(8px)' }}>
-      <div className="w-full max-w-md rounded-2xl p-6" style={{ background: '#0f0f1a', border: '1px solid rgba(201,168,76,0.35)' }}>
+      <div className="w-full max-w-md rounded-2xl p-5 sm:p-6 max-h-[90dvh] overflow-y-auto" style={{ background: '#0f0f1a', border: '1px solid rgba(201,168,76,0.35)' }}>
         <h3 style={{ color: '#e8c97a', fontSize: 18, fontWeight: 700, marginBottom: 20 }}>
           {initial ? 'Edit Idea' : 'Add Idea'}
         </h3>
@@ -547,7 +547,7 @@ export default function HouseBoardView() {
       {showPhotoModal && uploadTargetRoom && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4"
           style={{ background: 'rgba(0,0,0,0.75)', backdropFilter: 'blur(8px)' }}>
-          <div className="w-full max-w-md rounded-2xl p-6" style={{ background: '#0f0f1a', border: '1px solid rgba(201,168,76,0.35)' }}>
+          <div className="w-full max-w-md rounded-2xl p-5 sm:p-6 max-h-[90dvh] overflow-y-auto" style={{ background: '#0f0f1a', border: '1px solid rgba(201,168,76,0.35)' }}>
             <h3 style={{ color: '#e8c97a', fontSize: 18, fontWeight: 700, marginBottom: 4 }}>
               Add {pendingFiles.length} Photo{pendingFiles.length !== 1 ? 's' : ''} — {ROOM_MAP[uploadTargetRoom]?.label}
             </h3>
