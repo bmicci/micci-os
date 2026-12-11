@@ -4,7 +4,7 @@
 // zero changes needed in any component or chart file.
 
 import { plannedCashEvents, type PropertyTaxPlan } from './finance/cashEvents'
-import { applyCheckingPlan, parseCheckingPlan } from './finance/checkingPlan'
+import { applyCheckingPlan, parseCheckingPlan, planScenarios } from './finance/checkingPlan'
 import { createServiceClient } from './supabase/service'
 import { debtPaymentLines, livingLines } from './finance/cashflowPlan'
 import { liveSpendCategories, computeBurn, applySpendExclusions, type BurnAnalysis, parseSpendExclusions, fetchAllTxns, monthlyFlows, computeRunwayProjection, type TxnRow } from './finance/txnAggregate'
@@ -718,8 +718,9 @@ export async function getFinancialData(): Promise<FinancialData> {
     // An itemized checking plan (financial_settings.checking_plan, kept in step
     // with Brandon's Checking Cash Flow doc) replaces the estimates while it covers.
     const todayIsoRunway = new Date().toISOString().slice(0, 10)
+    const checkingPlan = parseCheckingPlan(getSetting(settings, 'checking_plan'))
     const runwayPlan = applyCheckingPlan(
-      parseCheckingPlan(getSetting(settings, 'checking_plan')),
+      checkingPlan,
       // Dated one-time events: planned property-tax payment, promo payoffs due soon,
       // and hand-entered events (financial_settings.planned_cash_events)
       plannedCashEvents(promos, debts, propertyTaxRaw as PropertyTaxPlan | null, todayIsoRunway, 90,
@@ -743,6 +744,15 @@ export async function getFinancialData(): Promise<FinancialData> {
       runwayPlan.events,
       runwayPlan.ledger,
     )
+    // What-ifs the plan leaves out (late refund, car, trade-in, Citi extra,
+    // Christmas money, the real paycheck): listed, never counted in the runway.
+    if (checkingPlan && runwayProjection.checkingPlan) {
+      runwayProjection.checkingPlan.scenarios = planScenarios(
+        checkingPlan,
+        runwayProjection.checkingPlan,
+        acceptedPay?.netSource === 'actual' ? acceptedPay.netPerCheckEarly : null,
+      )
+    }
 
     // ── Deadlines (already in Supabase — fetched via API route) ──
     // The DeadlineTimeline component fetches via /api/finance/deadlines

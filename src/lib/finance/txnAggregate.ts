@@ -374,9 +374,13 @@ export interface CheckingPlanWindow {
   source: string
   through: string                  // last day the plan covers
   netPerCheck: number | null       // paycheck net the plan uses (null = the app's own)
+  startCash: number                // balance the walk starts from (today's live balance)
   endCash: number                  // projected balance at the end of `through`
   monthLows: { month: string; date: string; cash: number }[]  // lowest end-of-day balance per month, inside the plan
-  daily: { date: string; cash: number }[]                     // end-of-day balance, every day of the plan from today
+  /** End-of-day balance, every day of the plan from today, with what moved it. */
+  daily: { date: string; cash: number; lines?: { label: string; amount: number; kind?: 'paycheck' | 'whatif' }[] }[]
+  /** What-ifs the plan leaves out (car, trade-in, late refund…); not counted above. Set by the data service. */
+  scenarios?: { id: string; label: string; note?: string; editable: boolean; changes: { date: string; amount: number; label: string }[] }[]
 }
 
 export interface RunwayShortfall {
@@ -455,6 +459,8 @@ export function computeRunwayProjection(
   const base = { today: todayIso, cliffDate: cliffDateIso, daysUntilCliff, preCliffMonthlyBurn, postCliffMonthlyBurn, phase, events: evs }
   const eventsByDay = new Map<string, number>()
   for (const e of evs) eventsByDay.set(e.date, (eventsByDay.get(e.date) ?? 0) + e.amount)
+  const linesByDay = new Map<string, { label: string; amount: number; kind?: 'paycheck' }[]>()
+  for (const e of evs) linesByDay.set(e.date, [...(linesByDay.get(e.date) ?? []), { label: e.label, amount: e.amount }])
   const lastEventMs = evs.length ? Math.max(...evs.map(e => parseLocalDate(e.date).getTime())) : -Infinity
 
   // Cash-flow positive with no cliff and no job ahead → never runs out.
@@ -503,7 +509,7 @@ export function computeRunwayProjection(
   let gapEnd: string | null = null
   let gapDays = 0
   // Checking plan: end-of-day balances and the lowest day of each month.
-  const planDaily: { date: string; cash: number }[] = []
+  const planDaily: CheckingPlanWindow['daily'] = []
   const planWindow = (): CheckingPlanWindow | null => {
     if (!plan) return null
     const lows = new Map<string, { date: string; cash: number }>()
@@ -516,6 +522,7 @@ export function computeRunwayProjection(
       source: plan.source,
       through: plan.through,
       netPerCheck: plan.netPerCheck,
+      startCash: Math.round(liquidCash * 100) / 100,
       endCash: planDaily.length ? planDaily[planDaily.length - 1].cash : Math.round(liquidCash * 100) / 100,
       monthLows: [...lows.entries()].map(([month, d]) => ({ month, date: d.date, cash: d.cash })),
       daily: planDaily,
@@ -536,10 +543,13 @@ export function computeRunwayProjection(
     // smoothed spend (and income) estimate stays out.
     const inPlan = !!plan && dayIso <= plan.through
     let dailyNet = inPlan ? 0 : pastCliff ? -dailySpend : dailyIncome - dailySpend
+    const payLines: { label: string; amount: number; kind: 'paycheck' }[] = []
     // A check lands on its payday (today's included), or the business day
     // before when the payday is a weekend or bank holiday.
     while (walker.getTime() >= landsMs(nextPayMs)) {
-      dailyNet += inPlan && plan!.netPerCheck ? plan!.netPerCheck : paychecks!.netPerCheck
+      const net = inPlan && plan!.netPerCheck ? plan!.netPerCheck : paychecks!.netPerCheck
+      dailyNet += net
+      if (inPlan) payLines.push({ label: `${paychecks!.employer} paycheck`, amount: net, kind: 'paycheck' })
       nextPayMs += paychecks!.periodDays * 86400000
     }
     dailyNet += eventsByDay.get(dayIso) ?? 0
@@ -547,7 +557,10 @@ export function computeRunwayProjection(
       return { ...base, cashOutDate: dayIso, employment: employment(), shortfall: null, checkingPlan: planWindow() }
     }
     cash += dailyNet
-    if (inPlan) planDaily.push({ date: dayIso, cash: Math.round(cash * 100) / 100 })
+    if (inPlan) {
+      const lines = [...payLines, ...(linesByDay.get(dayIso) ?? [])]
+      planDaily.push({ date: dayIso, cash: Math.round(cash * 100) / 100, ...(lines.length ? { lines } : {}) })
+    }
     if (bridgeable) {
       if (cash <= 0 && !gapStart) gapStart = isoDate(walker)
       if (gapStart && !gapEnd) {

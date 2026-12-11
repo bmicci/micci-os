@@ -51,7 +51,8 @@
   {
    "date": "2026-12-18",
    "amount": 456.66,
-   "label": "BCBS refund (date unknown)"
+   "label": "BCBS refund (date unknown)",
+   "id": "bcbs_refund"
   },
   {
    "date": "2026-12-18",
@@ -96,7 +97,8 @@
   {
    "date": "2026-12-31",
    "amount": -2640,
-   "label": "Chase Freedom payoff (est.; Jan 29 if BCBS refund is late)"
+   "label": "Chase Freedom payoff (est.; Jan 29 if BCBS refund is late)",
+   "id": "freedom_payoff_dec31"
   },
   {
    "date": "2026-12-31",
@@ -257,6 +259,81 @@
    "date": "2027-02-28",
    "amount": -1500,
    "label": "Amex Platinum (est.)"
+  }
+ ],
+ "scenarios": [
+  {
+   "id": "refund_late",
+   "label": "BCBS refund is late",
+   "note": "The doc's other path: no refund in December, so Chase Freedom is paid off Jan 29 instead of Dec 31, with a $40 minimum in January.",
+   "remove": [
+    "bcbs_refund",
+    "freedom_payoff_dec31"
+   ],
+   "add": [
+    {
+     "date": "2027-01-09",
+     "amount": -40,
+     "label": "Chase Freedom minimum (est.)"
+    },
+    {
+     "date": "2027-01-29",
+     "amount": -2693,
+     "label": "Chase Freedom payoff (est., late-refund path)"
+    }
+   ]
+  },
+  {
+   "id": "trade_in",
+   "label": "Trade-in check",
+   "editable": true,
+   "note": "Strategic plan v17 dates the $8,000 trade-in Feb 28. Set the day it lands in checking.",
+   "add": [
+    {
+     "date": "2027-02-28",
+     "amount": 8000,
+     "label": "Trade-in check"
+    }
+   ]
+  },
+  {
+   "id": "citi_extra",
+   "label": "Citi Diamond extra payment",
+   "editable": true,
+   "note": "The doc sends the $7,110 extra only after the trade-in money is in checking.",
+   "add": [
+    {
+     "date": "2027-02-28",
+     "amount": -7110,
+     "label": "Citi Diamond extra payment"
+    }
+   ]
+  },
+  {
+   "id": "car_lease",
+   "label": "Car lease",
+   "editable": true,
+   "note": "About $850 a month from February per strategic plan v17. Add any amount due at signing.",
+   "add": [
+    {
+     "date": "2027-02-28",
+     "amount": -850,
+     "label": "Car lease payment"
+    }
+   ]
+  },
+  {
+   "id": "christmas_money",
+   "label": "Christmas money",
+   "editable": true,
+   "note": "No amount in the doc yet. Enter + for money coming in, − for spending from checking.",
+   "add": [
+    {
+     "date": "2026-12-25",
+     "amount": 0,
+     "label": "Christmas money"
+    }
+   ]
   }
  ]
 }

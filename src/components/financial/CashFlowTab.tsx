@@ -14,6 +14,7 @@ import {
 } from '@/lib/finance/cashflow'
 import KPICard from './KPICard'
 import CashFlowProjectionChart from './CashFlowProjectionChart'
+import CheckingPlanCard from './CheckingPlanCard'
 
 // ── Helpers ──────────────────────────────────────────
 function fmtRound(n: number): string {
@@ -229,31 +230,8 @@ export default function CashFlowTab({ bills, promos, debts, helocKPIs, burnAnaly
         />
       </div>
 
-      {/* ── Checking plan: the itemized day-by-day ledger, while one covers ── */}
-      {runwayProjection.checkingPlan && (
-        <div className="glass-card p-5">
-          <h3 className="text-[13px] font-bold mb-1" style={{ color: 'var(--text-primary)' }}>
-            Checking plan through {parseLocal(runwayProjection.checkingPlan.through).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
-          </h3>
-          <p className="text-[11px] mb-3" style={{ color: 'var(--text-muted)' }}>
-            Following the {runwayProjection.checkingPlan.source} bill by bill
-            {runwayProjection.checkingPlan.netPerCheck ? `, paychecks at ${fmt(runwayProjection.checkingPlan.netPerCheck)}` : ''}.
-            Ends at {fmt(runwayProjection.checkingPlan.endCash)}.
-          </p>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            {runwayProjection.checkingPlan.monthLows.map(m => (
-              <div key={m.month} className="rounded-lg p-3" style={{ border: '1px solid var(--glass-line)' }}>
-                <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
-                  Lowest day · {parseLocal(m.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
-                </div>
-                <div className="text-lg font-bold" style={{ color: m.cash < 0 ? '#ef4444' : 'var(--text-primary)' }}>
-                  {fmt(m.cash)}
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
+      {/* ── Checking plan: month by month, with what-ifs, while one covers ── */}
+      {runwayProjection.checkingPlan && <CheckingPlanCard plan={runwayProjection.checkingPlan} />}
 
       {/* ── 12-Month Projection Chart + Allocations ── */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4" style={{ alignItems: 'start' }}>
