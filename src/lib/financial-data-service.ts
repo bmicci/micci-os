@@ -9,6 +9,7 @@ import { createServiceClient } from './supabase/service'
 import { debtPaymentLines, livingLines } from './finance/cashflowPlan'
 import { liveSpendCategories, computeBurn, applySpendExclusions, type BurnAnalysis, parseSpendExclusions, fetchAllTxns, monthlyFlows, computeRunwayProjection, type TxnRow } from './finance/txnAggregate'
 import { detectRecurring } from './finance/recurring'
+import { checkSubscriptions, findBlindSpots } from './finance/subscriptionChecker'
 import { computeUpcoming } from './finance/upcoming'
 import { activeOffer, offerPaycheck, parseOffers } from './finance/jobIncome'
 import { reviewPromoExpiry } from './finance/due'
@@ -660,6 +661,11 @@ export async function getFinancialData(): Promise<FinancialData> {
     // still being charged).
     const cancelNames = (allSubs ?? []).filter(s => s.action === 'cancel').map(s => s.name)
     const recurring = detectRecurring(txns, cancelNames.length > 0 ? cancelNames : fallback.cancelSubs.map(s => s.name))
+    const subscriptionCheck = checkSubscriptions(
+      recurring,
+      (allSubs ?? []).map(s => ({ name: s.name, action: s.action, notes: s.notes })),
+      { blindSpots: findBlindSpots(txns) },
+    )
 
     // ── Investment data ───────────────────────────────────────────
     const investments: InvestmentData =
@@ -804,6 +810,7 @@ export async function getFinancialData(): Promise<FinancialData> {
       portfolio,
       monthlyFlows: flows,
       recurring,
+      subscriptionCheck,
       upcoming: computeUpcoming(recurring, promos, actionItems),
     }
   } catch (err) {

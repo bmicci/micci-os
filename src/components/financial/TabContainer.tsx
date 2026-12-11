@@ -179,7 +179,7 @@ export default function TabContainer({ data, positions = [], targets = [] }: {
             promos={data.promos}
           />
         )}
-        {activeTab === 'subscriptions' && <SubscriptionsTab recurring={data.recurring} />}
+        {activeTab === 'subscriptions' && <SubscriptionsTab recurring={data.recurring} check={data.subscriptionCheck} />}
       </div>
     </div>
   )
