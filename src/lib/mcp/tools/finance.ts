@@ -5,6 +5,7 @@
 import * as z from 'zod/v4'
 import { computeRunwayProjection, spendByCategory, type TxnRow, type RunwayProjection } from '@/lib/finance/txnAggregate'
 import { offerPaycheck, type JobOffer } from '@/lib/finance/jobIncome'
+import { planMonths, planWhatIf } from '@/lib/finance/checkingPlan'
 import { formatReconcile, reconcileDebts } from '@/lib/finance/reconcile'
 import { renderMoneyBriefInputs } from '@/lib/finance/moneyBrief'
 import { loadMoneyBriefInputs } from '@/lib/finance/moneyBriefLoader'
@@ -24,6 +25,20 @@ function runwayLines(r: RunwayProjection, liquid: number): string[] {
       `- Following the ${p.source} day by day through ${day(p.through)} (its dated bills${p.netPerCheck ? ` and ${usd(p.netPerCheck, true)} paychecks` : ''}; no spend estimate inside it). Ends at ${usd(p.endCash, true)}.`,
       `- Lowest day each month: ${p.monthLows.map(m => `${day(m.date)} ${usd(m.cash, true)}`).join('; ')}`,
     )
+    if (p.startCash != null) for (const m of planMonths(p.startCash, p.daily)) {
+      out.push(`  - ${m.month}: starts ${usd(m.start, true)}, in +${usd(m.moneyIn, true)}, out ${usd(m.moneyOut, true)}, ends ${usd(m.end, true)}`)
+    }
+    const ifs = p.scenarios ?? []
+    if (ifs.length) {
+      out.push('- What-ifs the plan leaves out (not counted above):')
+      for (const s of ifs) {
+        const w = s.changes.some(c => c.amount) ? planWhatIf(p.daily, s.changes) : null
+        const effect = w?.lowest
+          ? ` → lowest day ${day(w.lowest.date)} ${usd(w.lowest.cash, true)}, ends ${usd(w.endCash, true)}${w.belowZero ? `, **below $0 from ${day(w.belowZero.first)}**` : ''}`
+          : ' (amount to be set)'
+        out.push(`  - ${s.label}${s.editable ? ` (placeholder: ${s.changes.map(c => `${day(c.date)} ${usd(c.amount, true)}`).join(', ')})` : ''}${effect}`)
+      }
+    }
   }
   if (r.employment) {
     const e = r.employment

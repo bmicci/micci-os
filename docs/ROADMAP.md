@@ -63,7 +63,7 @@ Suggested order — top first. Audit items have no issue number yet.
 | # | Item | Area | Blocked on |
 |---|---|---|---|
 | shipping | Phase 3, rest: freshness dots on dashboard cards, weekly KPIs from the `/today` rows (`src/lib/freshness.ts`, `src/lib/weeklyKpis.ts`) | platform | Brandon's merge |
-| next | Cash projection gaps: paycheck in the checking plan ($6,207 vs actual $6,376.90), car lease, trade-in, Christmas money, refund-late path (`src/lib/finance/checkingPlan.ts`) | finance | — |
+| shipping | Cash projection gaps: month-by-month checking plan view, what-ifs for the late refund, car lease, trade-in, Citi extra, Christmas money and the real $6,376.90 paycheck (`src/lib/finance/checkingPlan.ts`, `CheckingPlanCard`) | finance | — |
 | audit | Tests for `txnAggregate` (burn, categories). CI runs tests + type check only: add lint, build, coverage | platform | — |
 | audit | Supabase cleanup migration: per-user RLS, merge duplicate policies, index foreign keys | platform | Brandon's approval to apply |
 | audit | Replace `xlsx` (no patched npm release); vitest 3 → 5 | platform | — |
