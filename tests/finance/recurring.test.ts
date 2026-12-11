@@ -115,4 +115,58 @@ describe('detectRecurring', () => {
     const r = detectRecurring([...monthly('NTTA', 40, [2026, 5], 6, 2, 'Auto & Transport'), tx('', 40, 'NTTA')])
     expect(r.active[0].count).toBe(6)
   })
+
+  it('joins one service billed under different descriptors', () => {
+    const r = detectRecurring([
+      tx('2026-05-13', 5.32, 'GOPRO.COM/SUBSCRIPTISAN MATEO           CA'),
+      tx('2026-06-13', 5.32, 'GOPRO.COM/SUBSCRIPTISAN MATEO           CA'),
+      tx('2026-07-13', 5.32, 'GoPro'),
+      tx('2026-08-13', 5.32, 'GoPro'),
+    ])
+    expect(r.active).toHaveLength(1)
+    expect(r.active[0]).toMatchObject({ key: 'GOPRO', name: 'GoPro', count: 4 })
+  })
+
+  it('counts a charge imported twice from two sources once', () => {
+    // CSV row and Plaid row for the same charge, a day apart, different account names
+    const rows: TxnRow[] = []
+    for (const [csv, plaid] of [['2026-06-10', '2026-06-11'], ['2026-07-10', '2026-07-11'], ['2026-08-10', '2026-08-11'], ['2026-09-10', '2026-09-11']]) {
+      rows.push({ ...tx(csv, 14.06, 'PARAMOUNT+          SAN FRANCISCO'), account_name: 'AmEx Platinum' })
+      rows.push({ ...tx(plaid, 14.06, 'Paramount+'), account_name: 'American Express Platinum Card ···3002' })
+    }
+    const r = detectRecurring(rows)
+    expect(r.active[0]).toMatchObject({ key: 'PARAMOUNT', monthlyCost: 14.06, count: 4 })
+  })
+
+  it('drops a stray off-amount charge under the same name', () => {
+    const rows = monthly('Google', 16.8, [2026, 5], 6, 1, 'Shopping')
+    rows.push(tx('2026-08-06', 1.99, 'Google', 'Shopping'))
+    const r = detectRecurring(rows)
+    expect(r.active[0]).toMatchObject({ key: 'GOOGLE WORKSPACE', monthlyCost: 16.8, cadence: 'monthly' })
+  })
+
+  it('surfaces a new monthly subscription after two matching charges', () => {
+    const r = detectRecurring([
+      { ...tx('2026-10-03', 21.28, 'Perplexity Ai Inc.', 'Business Services'), account_name: 'PayPal PayPal' },
+      { ...tx('2026-11-03', 21.28, 'Perplexity Ai Inc.', 'Business Services'), account_name: 'PayPal PayPal' },
+      tx('2026-11-20', 5, 'ANYTHING'),
+    ])
+    expect(r.active.map(c => c.key)).toEqual(['PERPLEXITY'])
+    expect(r.active[0]).toMatchObject({ count: 2, billedVia: 'PayPal', status: 'active' })
+  })
+
+  it('does not count two old matching charges as a new subscription', () => {
+    const r = detectRecurring([tx('2026-03-03', 20, 'SOME SHOP'), tx('2026-04-03', 20, 'SOME SHOP'), tx('2026-11-20', 5, 'ANYTHING')])
+    expect([...r.active, ...r.lapsed].map(c => c.key)).not.toContain('SOME SHOP')
+  })
+
+  it('treats health insurance premiums as a bill', () => {
+    const r = detectRecurring(monthly('Blue Cross Blue Shield', 456.66, [2026, 5], 6, 1, 'Health & Wellness'))
+    expect(r.active[0].kind).toBe('bill')
+  })
+
+  it('notes the middleman that bills a subscription', () => {
+    const r = detectRecurring(monthly('AplPay PADDLE.NET* SASTORIA', 12.49, [2026, 5], 6, 5, 'Business Services'))
+    expect(r.active[0].billedVia).toBe('Paddle')
+  })
 })

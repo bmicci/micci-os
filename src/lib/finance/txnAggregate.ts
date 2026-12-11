@@ -43,6 +43,7 @@ export interface TxnRow {
   amount: number | string
   category: string | null
   merchant?: string | null
+  account_name?: string | null
 }
 
 export interface CategorySpend {
@@ -102,7 +103,7 @@ export async function fetchAllTxns(supabase: any): Promise<TxnRow[]> {
   for (let from = 0; ; from += PAGE) {
     const { data, error } = await supabase
       .from('transactions')
-      .select('transaction_date, amount, category, merchant')
+      .select('transaction_date, amount, category, merchant, account_name')
       .not('transaction_date', 'is', null)
       .order('transaction_date', { ascending: true })
       .range(from, from + PAGE - 1)

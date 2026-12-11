@@ -31,6 +31,7 @@ export interface RecurringCharge {
   status: 'active' | 'lapsed'
   priceChangePct: number | null // recent typical amount vs earlier typical amount
   zombie: boolean       // on the cancel list but still charging
+  billedVia: 'PayPal' | 'Paddle' | 'Google' | 'Apple' | null // a middleman that holds the subscription
 }
 
 export interface RecurringAnalysis {
@@ -61,7 +62,7 @@ const BILL_CATEGORIES = new Set([
 
 // Import-time categories are unreliable for checking-side autopays (TXU lands
 // in "Other", Geico in "Business Services") — recognize obvious bills by name.
-const BILL_MERCHANT = /txu|atmos|water|uverse|at&t|geico|state farm|insurance|ntta|mortgage|bank of america|sofi|lightstream|fcu|citizens pay|ut southwestern/i
+const BILL_MERCHANT = /txu|atmos|water|uverse|at&t|geico|state farm|insurance|ntta|mortgage|bank of america|sofi|lightstream|fcu|citizens pay|ut southwestern|blue cross|bcbs|aetna|cigna|humana|united ?health/i
 
 // A restaurant or grocery run can hit a ~monthly rhythm by coincidence;
 // these categories can't be subscriptions.
@@ -70,6 +71,51 @@ const EXCLUDE_CATEGORIES = new Set(['Food & Dining', 'Groceries'])
 // Financing costs masquerade as recurring merchants — they belong to the
 // debt tabs, not the subscription list.
 const EXCLUDE_MERCHANT = /interest|plan fee|late fee|annual fee|membership fee rebate/i
+
+// One service, many descriptors: the CSV era padded a city onto the name
+// ("GOPRO.COM/SUBSCRIPTISAN MATEO"), Plaid shortens it ("GoPro"), and some
+// billers add per-charge ids ("SPOTIFY P38E5C3251"). Each alias collapses the
+// variants into one group so cadence detection sees one unbroken series.
+// Matched against the descriptor after processor prefixes are stripped.
+const ALIASES: { re: RegExp; key: string; name: string }[] = [
+  { re: /^GOOGLE\s*\*?\s*GOOGLE ONE|^GOOGLE ONE/i, key: 'GOOGLE ONE', name: 'Google One' },
+  { re: /^GOOGLE\s*\*?\s*WORKSPACE|^GOOGLE$/i, key: 'GOOGLE WORKSPACE', name: 'Google Workspace' },
+  { re: /^GOPRO/i, key: 'GOPRO', name: 'GoPro' },
+  { re: /^PARAMOUNT/i, key: 'PARAMOUNT', name: 'Paramount+' },
+  { re: /^SPOTIFY/i, key: 'SPOTIFY', name: 'Spotify' },
+  { re: /^NETFLIX/i, key: 'NETFLIX', name: 'Netflix' },
+  { re: /^CLASSPASS/i, key: 'CLASSPASS', name: 'ClassPass' },
+  { re: /^HAND (AND|&) STONE/i, key: 'HAND AND STONE', name: 'Hand & Stone' },
+  { re: /^UBER ONE/i, key: 'UBER ONE', name: 'Uber One' },
+  { re: /^(CLAUDE\.AI|ANTHROPIC)/i, key: 'ANTHROPIC', name: 'Claude (Anthropic)' },
+  { re: /^(OPENAI|CHATGPT)/i, key: 'OPENAI', name: 'ChatGPT (OpenAI)' },
+  { re: /^PERPLEXITY/i, key: 'PERPLEXITY', name: 'Perplexity' },
+  { re: /^(SONY )?PLAYSTATION/i, key: 'PLAYSTATION', name: 'PlayStation' },
+  { re: /^X CORP/i, key: 'X CORP', name: 'X Premium' },
+  { re: /^LINKEDIN/i, key: 'LINKEDIN', name: 'LinkedIn' },
+  { re: /^SETAPP/i, key: 'SETAPP', name: 'Setapp' },
+  { re: /^ADOBE/i, key: 'ADOBE', name: 'Adobe' },
+  // Membership only: "LIFE TIME FITNESS DALLAS" (with spaces) is the cafe.
+  { re: /^LIFETIME ?FITNESS/i, key: 'LIFETIME FITNESS', name: 'Life Time Fitness' },
+  // Plaid names the $5 ExtraCare plan "CVS Pharmacy"; store visits read "CVS/PHARMACY #…" or "CVS".
+  { re: /^CVS ?EXTRACARE|^CVS PHARMACY$/i, key: 'CVS EXTRACARE', name: 'CVS ExtraCare' },
+]
+
+const PREFIX = /^(TST\*|PY \*|SQ \*|BT\*|APLPAY |PP\*|PAYPAL \*)\s*/i
+
+function aliasFor(raw: string): { key: string; name: string } | null {
+  const s = raw.trim().replace(PREFIX, '')
+  return ALIASES.find(a => a.re.test(s)) ?? null
+}
+
+/** The middleman that bills for the service, read from the descriptor or the account. */
+function billerOf(raw: string, account: string | null | undefined): RecurringCharge['billedVia'] {
+  if (/paypal/i.test(account ?? '') || /^(PP\*|PAYPAL \*)/i.test(raw.trim())) return 'PayPal'
+  if (/PADDLE\.NET/i.test(raw)) return 'Paddle'
+  if (/^GOOGLE\s*\*/i.test(raw.trim()) || /GOOGLE PLAY/i.test(raw)) return 'Google'
+  if (/APPLE\.COM\/BILL|ITUNES/i.test(raw)) return 'Apple'
+  return null
+}
 
 const DAYS_PER_MONTH = 365 / 12
 
@@ -107,7 +153,7 @@ const median = (xs: number[]): number => {
 
 const num = (v: number | string) => (typeof v === 'number' ? v : parseFloat(v) || 0)
 
-interface Charge { d: string; amt: number; cat: string }
+interface Charge { d: string; amt: number; cat: string; via: RecurringCharge['billedVia']; acct: string }
 
 function classifyCadence(gaps: number[]): { cadence: RecurringCharge['cadence']; cadenceDays: number } | null {
   const g = median(gaps)
@@ -132,7 +178,7 @@ function classifyCadence(gaps: number[]): { cadence: RecurringCharge['cadence'];
  * (decided to cancel, still being charged).
  */
 export function detectRecurring(rows: TxnRow[], cancelListNames: string[] = []): RecurringAnalysis {
-  const groups = new Map<string, { raw: string; list: Charge[] }>()
+  const groups = new Map<string, { raw: string; name: string | null; list: Charge[] }>()
   let dataEnd = ''
 
   for (const r of rows) {
@@ -145,10 +191,11 @@ export function detectRecurring(rows: TxnRow[], cancelListNames: string[] = []):
     if (amt <= 0) continue // refunds/credits don't define cadence
     const raw = r.merchant ?? ''
     if (!raw || EXCLUDE_MERCHANT.test(raw)) continue
-    const key = merchantKey(raw)
+    const alias = aliasFor(raw)
+    const key = alias?.key ?? merchantKey(raw)
     if (key.length < 3) continue
-    if (!groups.has(key)) groups.set(key, { raw, list: [] })
-    groups.get(key)!.list.push({ d, amt, cat })
+    if (!groups.has(key)) groups.set(key, { raw, name: alias?.name ?? null, list: [] })
+    groups.get(key)!.list.push({ d, amt, cat, via: billerOf(raw, r.account_name), acct: r.account_name ?? '' })
   }
 
   if (groups.size === 0 || !dataEnd) return EMPTY_RECURRING
@@ -159,48 +206,77 @@ export function detectRecurring(rows: TxnRow[], cancelListNames: string[] = []):
 
   const charges: RecurringCharge[] = []
 
-  for (const [key, { raw, list }] of groups) {
+  for (const [key, { raw, name, list }] of groups) {
     if (list.length < 2) continue
     list.sort((a, b) => a.d.localeCompare(b.d))
 
+    // Plaid history overlaps the CSV era, so one charge can be imported
+    // twice: same amount, a day or so apart, under two account names
+    // ("AmEx Platinum" vs "American Express Platinum Card® ···3002"). Keep
+    // the first copy. An identical amount on the same day is also one charge.
+    const DUP_DAYS = 3
+    const kept: Charge[] = []
+    for (const c of list) {
+      const dup = kept.some(k => {
+        if (Math.round(k.amt * 100) !== Math.round(c.amt * 100)) return false
+        const days = Math.abs(Date.parse(c.d) - Date.parse(k.d)) / 86400000
+        return days === 0 || (days <= DUP_DAYS && !!k.acct && !!c.acct && k.acct !== c.acct)
+      })
+      if (!dup) kept.push(c)
+    }
+
     // Collapse same-day charges (split payments) into one event
     const events: Charge[] = []
-    for (const c of list) {
+    for (const c of kept) {
       const prev = events[events.length - 1]
-      if (prev && prev.d === c.d) prev.amt += c.amt
+      if (prev && prev.d === c.d) { prev.amt += c.amt; prev.via = prev.via ?? c.via }
       else events.push({ ...c })
     }
-    if (events.length < 2) continue
+
+    // A stray off-amount charge under the same name (a $1.99 add-on next to a
+    // $16.80 plan) breaks the cadence; drop it when it's clearly the exception.
+    const m0 = median(events.map(e => e.amt))
+    const typical = events.filter(e => m0 > 0 && Math.abs(e.amt - m0) / m0 <= 0.5)
+    const series = typical.length >= 2 && typical.length >= Math.ceil(events.length * 0.75) ? typical : events
+    if (series.length < 2) continue
 
     const gaps: number[] = []
-    for (let i = 1; i < events.length; i++) {
-      gaps.push((Date.parse(events[i].d) - Date.parse(events[i - 1].d)) / 86400000)
+    for (let i = 1; i < series.length; i++) {
+      gaps.push((Date.parse(series[i].d) - Date.parse(series[i - 1].d)) / 86400000)
     }
 
-    const band = classifyCadence(gaps)
+    let band = classifyCadence(gaps)
+    // A brand-new monthly subscription has only two charges. Accept it when
+    // the amounts match like a renewal and the second charge is recent, so
+    // new sign-ups surface right away instead of after the third bill.
+    if (!band && series.length === 2 && gaps[0] >= 25 && gaps[0] <= 36) {
+      const [a1, a2] = [series[0].amt, series[1].amt]
+      const recent = (Date.parse(dataEnd) - Date.parse(series[1].d)) / 86400000 <= 45
+      if (recent && Math.abs(a1 - a2) / Math.max(a1, a2) <= 0.03) band = { cadence: 'monthly', cadenceDays: gaps[0] }
+    }
     if (!band) continue
 
     // Two visits ~a year apart isn't an annual subscription unless the
     // amounts match like a renewal would.
-    if (band.cadence === 'annual' && events.length === 2) {
-      const [a1, a2] = [events[0].amt, events[1].amt]
+    if (band.cadence === 'annual' && series.length === 2) {
+      const [a1, a2] = [series[0].amt, series[1].amt]
       if (Math.abs(a1 - a2) / Math.max(a1, a2) > 0.03) continue
     }
 
     // Amount stability: robust relative spread around the median
-    const amts = events.map(e => e.amt)
+    const amts = series.map(e => e.amt)
     const m = median(amts)
     if (m <= 0) continue
     const relMAD = median(amts.map(a => Math.abs(a - m))) / m
     if (relMAD > 0.35) continue
 
-    const last = events[events.length - 1]
+    const last = series[series.length - 1]
     const daysSinceLast = (Date.parse(dataEnd) - Date.parse(last.d)) / 86400000
     const status: RecurringCharge['status'] = daysSinceLast <= band.cadenceDays * 1.6 ? 'active' : 'lapsed'
 
     // Price creep: typical recent amount vs the typical amount before that
     let priceChangePct: number | null = null
-    if (events.length >= 6) {
+    if (series.length >= 6) {
       const recent = median(amts.slice(-3))
       const earlier = median(amts.slice(0, -3).slice(-3))
       if (earlier > 0) priceChangePct = Math.round(((recent - earlier) / earlier) * 1000) / 10
@@ -219,7 +295,7 @@ export function detectRecurring(rows: TxnRow[], cancelListNames: string[] = []):
       })
 
     charges.push({
-      name: displayName(raw),
+      name: name ?? displayName(raw),
       key,
       category: cat,
       kind: BILL_CATEGORIES.has(cat) || BILL_MERCHANT.test(raw) ? 'bill' : 'subscription',
@@ -227,12 +303,13 @@ export function detectRecurring(rows: TxnRow[], cancelListNames: string[] = []):
       cadenceDays: band.cadenceDays,
       monthlyCost: Math.round(monthlyCost * 100) / 100,
       lastAmount: Math.round(last.amt * 100) / 100,
-      count: events.length,
-      firstSeen: events[0].d,
+      count: series.length,
+      firstSeen: series[0].d,
       lastCharged: last.d,
       status,
       priceChangePct,
       zombie,
+      billedVia: series.find(e => e.via)?.via ?? null,
     })
   }
 

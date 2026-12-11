@@ -211,7 +211,7 @@ export const financeTools: AnyMicciTool[] = [
     name: 'micci_recurring_charges',
     title: 'Recurring charges',
     description:
-      'Subscriptions and bills detected from transactions (regular cadence + stable amount): monthly cost, last charge, price changes, and lapsed (stopped) services. Use for subscription audits, "what am I paying every month", negotiation targets. Note: old CSV-era and new Plaid-era merchant names can appear as separate rows for the same service.',
+      'Subscriptions and bills detected from transactions (regular cadence + stable amount): monthly cost, last charge, price changes, and lapsed (stopped) services. Use for subscription audits, "what am I paying every month", negotiation targets. Also lists the subscription checker flags (still charging after a cancel decision, overlaps, price increases, renewals due, new sign-ups, review list) for "what should I cancel" questions. Charges on cards that are not synced (like Apple Card) do not appear.',
     inputSchema: z.strictObject({
       status: z.enum(['active', 'lapsed', 'all']).default('active').describe('Which charges to list'),
       kind: z.enum(['subscription', 'bill', 'all']).default('all').describe('Cancellable subscriptions vs fixed bills'),
@@ -230,6 +230,14 @@ export const financeTools: AnyMicciTool[] = [
         '|---|---|---|---|---|---|---|---|',
         ...list.map(c => `| ${c.name} | ${c.kind} | ${usd(c.monthlyCost, true)} | ${c.cadence} | ${c.lastCharged} | ${usd(c.lastAmount, true)} | ${c.priceChangePct == null ? '—' : `${c.priceChangePct > 0 ? '+' : ''}${c.priceChangePct}%`} | ${c.status}${c.zombie ? ' ⚠ zombie' : ''} |`),
       ]
+      const check = (await ctx.data()).subscriptionCheck
+      if (check?.hasData && a.status !== 'lapsed' && a.kind !== 'bill') {
+        lines.push('', `## Subscription checker — ${check.flagged.length} worth a look (${usd(check.flaggedMonthly, true)}/mo)`)
+        for (const i of check.flagged) {
+          lines.push(`- **${i.charge.name}** ${usd(i.charge.monthlyCost, true)}/mo, next ~${i.nextCharge}: ${i.flags.map(f => f.detail).join(' ')}${i.cancelHint ? ` ${i.cancelHint}` : ''}`)
+        }
+        for (const s of check.blindSpots) lines.push(`- Not covered: ${s}`)
+      }
       return text(lines.join('\n').slice(0, CHARACTER_LIMIT))
     },
   }),
