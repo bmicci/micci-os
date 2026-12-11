@@ -74,7 +74,7 @@ Suggested order — top first. Audit items have no issue number yet.
 | #41 | Claude connector: health + labs tools | platform | — |
 | #39 | Recategorize CUTX HELOC draws as Transfer | finance | BofA $13K answer (partial) |
 | #40 | Data sources page + one connector pattern | platform | best after #34/#35 |
-| #38 | Subscription checker | finance | — |
+| #38 | Subscription checker — **in PR**: checker on the Subscriptions tab (`src/lib/finance/subscriptionChecker.ts`) flags still-charging-after-cancel, overlaps, price increases, renewals due, new sign-ups, review list; detection now joins descriptor variants and drops CSV/Plaid duplicate charges. Still open: keep/cancel decision buttons (needs a table or writes to `subscriptions`), negotiation playbook | finance | Brandon's merge |
 | #33 | Email lab import (Postmark) + auto-save uploads with undo | health | Postmark account |
 | #34 | WHOOP integration | health | WHOOP dev app |
 | #35 | Withings integration | health | Withings dev app |

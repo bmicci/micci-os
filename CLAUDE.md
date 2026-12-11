@@ -38,7 +38,7 @@ This is NOT a greenfield build. Every section below is built and live. Do not sc
 3. **Live derivations** (never re-hardcode these):
    - Spend categories, burn rate, monthly flows — derived from imported `transactions` (`txnAggregate.ts`)
    - Cliff-aware runway — `computeRunwayProjection()` walks day-by-day past the benefits end date
-   - Recurring subscriptions/bills — detected from transactions by cadence + amount stability (`recurring.ts`); zombie flags cross-check the 2025 audit cancel list
+   - Recurring subscriptions/bills — detected from transactions by cadence + amount stability (`recurring.ts`); zombie flags cross-check the 2025 audit cancel list; `subscriptionChecker.ts` flags which active subscriptions are worth a look (shows only, cancels nothing)
    - HELOC accounts/KPIs/waterfall — derived from live `debt_accounts`
    - Portfolio value — `portfolio_positions` + daily price cron + employer-plan supplement
 4. **RLS everywhere; service client is server-only.** Never hardcode a user UUID.
