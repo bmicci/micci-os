@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient, createServiceClient } from '@/lib/supabase/server'
 import { verifiedOwner } from '@/lib/supabase/require-user'
+import { isAppleCardCsvHeader } from '@/lib/finance/appleCard'
 
 // ── Column header patterns for each data type ──────────────────────────────
 
@@ -735,6 +736,11 @@ async function handleParse(request: NextRequest): Promise<NextResponse> {
 
   if (rawRows.length === 0) {
     return NextResponse.json({ error: 'Spreadsheet appears to be empty' }, { status: 400 })
+  }
+  // Apple Card exports sign payments negative; the generic bank path would
+  // read them as charges. Send them to the Apple Card import instead.
+  if (isAppleCardCsvHeader(headers)) {
+    return NextResponse.json({ error: 'This is an Apple Card export. Use the Apple Card card above so payments and installments are read correctly.' }, { status: 400 })
   }
   const detectedType: DataType =
     dataTypeHint === 'auto'

@@ -8,11 +8,14 @@
 // written back — debt_accounts stays the manual record.
 
 import type { DebtAccount } from '@/lib/financial-data'
+import { APPLE_BALANCE_MAX_AGE_DAYS, liveBalanceMaxAgeDays } from './appleCard'
 
 /** Manual balances older than this are flagged stale. */
 export const MANUAL_STALE_DAYS = 14
 /** Bank balances older than this are ignored (connection probably broken). */
 export const LIVE_MAX_AGE_DAYS = 3
+/** Widest window to query: imported statement balances (Apple Card) are monthly. */
+export const LIVE_QUERY_MAX_AGE_DAYS = APPLE_BALANCE_MAX_AGE_DAYS
 const MATCH_TOLERANCE = 1 // dollars
 
 export interface LiveAccountRow {
@@ -53,6 +56,20 @@ export function last4(name: string): string | null {
   return m ? m[1] : null
 }
 
+/** Within its source's age cap: 3 days for bank syncs, longer for imported statements. */
+function isCurrent(a: LiveAccountRow, today: Date): boolean {
+  return ageDays(a.updated_at, today) <= liveBalanceMaxAgeDays(a, LIVE_MAX_AGE_DAYS)
+}
+
+/**
+ * Live account rows that are still current. The query window is the widest
+ * cap (imported statements); bank-synced rows older than 3 days drop out
+ * here, as before, so promo checks never see a stale bank balance.
+ */
+export function currentLiveAccounts(rows: LiveAccountRow[], today: Date = new Date()): LiveAccountRow[] {
+  return rows.filter(a => isCurrent(a, today))
+}
+
 function liveCategory(a: LiveAccountRow): DebtAccount['category'] | null {
   const type = (a.type ?? '').toLowerCase()
   const name = a.name.toLowerCase()
@@ -87,7 +104,7 @@ export function overlayLiveDebts(
   const fresh = live
     .map(a => ({ a, category: liveCategory(a) }))
     .filter((x): x is { a: LiveAccountRow; category: DebtAccount['category'] } =>
-      x.category !== null && x.a.balance != null && ageDays(x.a.updated_at, today) <= LIVE_MAX_AGE_DAYS)
+      x.category !== null && x.a.balance != null && isCurrent(x.a, today))
 
   // A card is on promo only while a tracked promo on it hasn't expired —
   // once it lapses, the bank's purchase APR is the real rate.

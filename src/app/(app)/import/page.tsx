@@ -1,6 +1,7 @@
 import { Upload } from 'lucide-react'
 import ImportCenter from '@/components/import/ImportCenter'
 import BankSyncCard from '@/components/import/BankSyncCard'
+import AppleCardImportCard from '@/components/import/AppleCardImportCard'
 import StatementFindingsCard from '@/components/import/StatementFindingsCard'
 import { requireOwnerPage } from '@/lib/supabase/require-user'
 
@@ -38,6 +39,8 @@ export default async function ImportPage() {
       </div>
 
       <BankSyncCard />
+
+      <AppleCardImportCard />
 
       <StatementFindingsCard />
 

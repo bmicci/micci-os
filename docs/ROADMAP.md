@@ -86,6 +86,7 @@ Suggested order — top first. Audit items have no issue number yet.
 | PR | What |
 |---|---|
 | (open) | Dashboard **freshness dots** (bank sync, briefs, check-in, prices, debts, tasks) on each card plus a "Data" strip; **This week** KPI card (check-ins, habits, sleep, energy, actions done, spend vs last week); `/today` six-week KPI table |
+| (open) | **Apple Card statement import** on `/import`: Wallet CSV (or OFX/QFX/QBO) → transactions as Apple Card, re-imports skip duplicates, card balance kept on an `accounts` row and shown in debts for 45 days; Apple Card freshness dot. Also stops switched-off `accounts` rows from counting as live debts |
 | #83 | Runway follows `financial_settings.checking_plan` (the Checking Cash Flow doc) day by day through Feb 28, 2027 |
 | #82 | Plan on the real Schwab paycheck when an actual net is recorded |
 | #81 | Master Plan: 0% promo countdown, live from `promo_deadlines` |
