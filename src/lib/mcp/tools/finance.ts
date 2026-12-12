@@ -9,6 +9,7 @@ import { formatReconcile, reconcileDebts } from '@/lib/finance/reconcile'
 import { renderMoneyBriefInputs } from '@/lib/finance/moneyBrief'
 import { loadMoneyBriefInputs } from '@/lib/finance/moneyBriefLoader'
 import { CHARACTER_LIMIT, READ_ONLY, day, db, defineTool, fail, isoDaysAgo, isoToday, text, usd, type AnyMicciTool } from '../tool'
+import { APPLE_INSTITUTION } from '@/lib/finance/appleCard'
 
 /** Re-use the live projection's checking plan in a what-if walk. */
 function planLedger(r: RunwayProjection) {
@@ -246,13 +247,15 @@ export const financeTools: AnyMicciTool[] = [
       // linked accounts; the merged table below already uses live balances.
       const since = new Date(Date.now() - 3 * 86400000).toISOString()
       const [{ data: liveAccts }, { data: liabs }] = await Promise.all([
-        db().from('accounts').select('name, type, balance, updated_at')
+        db().from('accounts').select('name, type, institution, balance, updated_at')
           .in('type', ['credit card', 'mortgage', 'student', 'loan', 'line of credit', 'home equity'])
+          .or('is_active.is.null,is_active.eq.true')
           .gte('updated_at', since).order('balance', { ascending: false }),
         db().from('plaid_liabilities').select('*'),
       ])
       const liabByName = new Map((liabs ?? []).map(l => [l.account_name, l]))
-      const live = (liveAccts ?? []).map(a => {
+      // Plaid rows only: an imported statement (Apple Card) is in the merged table below.
+      const live = (liveAccts ?? []).filter(a => a.institution !== APPLE_INSTITUTION).map(a => {
         const l = liabByName.get(a.name)
         const purchaseApr = Array.isArray(l?.aprs) ? (l.aprs as { apr_type: string; apr_percentage: number }[]).find(x => x.apr_type === 'purchase_apr')?.apr_percentage : undefined
         const promo = Array.isArray(l?.aprs) ? (l.aprs as { apr_type: string; apr_percentage: number; balance_subject_to_apr?: number }[]).filter(x => x.apr_type === 'balance_transfer_apr' || x.apr_type === 'special') : []

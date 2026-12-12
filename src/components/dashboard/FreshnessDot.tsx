@@ -19,7 +19,7 @@ export function FreshnessDot({ f, className = '', decorative = false }: { f: Fre
   )
 }
 
-const ORDER = ['bank', 'briefs', 'checkin', 'prices', 'debts', 'tasks'] as const
+const ORDER = ['bank', 'apple', 'briefs', 'checkin', 'prices', 'debts', 'tasks'] as const
 
 /** One row of every source: dot, name, age. Each links to where it refreshes. */
 export function FreshnessStrip({ map }: { map: FreshnessMap }) {

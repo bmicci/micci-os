@@ -14,7 +14,7 @@
 
 export type FreshnessLevel = 'fresh' | 'aging' | 'stale' | 'missing'
 
-export type FreshnessSourceId = 'bank' | 'briefs' | 'checkin' | 'prices' | 'debts' | 'tasks'
+export type FreshnessSourceId = 'bank' | 'apple' | 'briefs' | 'checkin' | 'prices' | 'debts' | 'tasks'
 
 export interface FreshnessRule {
   id: FreshnessSourceId
@@ -38,6 +38,9 @@ const D = 24 * H
 // balances and tasks move slowly.
 export const FRESHNESS_RULES: Record<FreshnessSourceId, FreshnessRule> = {
   bank:    { id: 'bank',    label: 'Bank sync', what: 'oldest bank connection last synced', freshHours: 30 * H, staleHours: 3 * D, href: '/import' },
+  // Apple Card can't link through Plaid: Brandon imports a statement each
+  // month on /import, so a month plus a few days is still current.
+  apple:   { id: 'apple',   label: 'Apple Card', what: 'newest imported Apple Card transaction', freshHours: 35 * D, staleHours: 45 * D, href: '/import' },
   briefs:  { id: 'briefs',  label: 'Briefs',    what: 'newest morning brief',               freshHours: 1 * D,  staleHours: 3 * D, href: '/briefs' },
   checkin: { id: 'checkin', label: 'Check-in',  what: 'last evening check-in logged',       freshHours: 1 * D,  staleHours: 3 * D, href: '/health/checkin' },
   prices:  { id: 'prices',  label: 'Prices',    what: 'portfolio prices last refreshed',    freshHours: 3 * D + 12 * H, staleHours: 5 * D, href: '/finance/investments' },
@@ -143,6 +146,8 @@ export const FRESHNESS_COLOR: Record<FreshnessLevel, string> = {
 export interface FreshnessInputs {
   /** last_synced_at of each active Plaid item. */
   bankSyncs: (string | null)[]
+  /** Newest Apple Card transaction date from the statement import (YYYY-MM-DD). */
+  appleAt?: string | null
   /** brief_date of each brief tab's latest row (dashboard headlines). */
   briefDates: (string | null)[]
   /** Last Chicago day with a real evening check-in. */
@@ -162,6 +167,7 @@ export function computeFreshness(i: FreshnessInputs, now: Date = new Date()): Fr
     // A single lagging bank connection makes the money cards wrong, so the
     // dot follows the oldest sync, not the newest.
     bank: freshness('bank', i.bankSyncs.length ? oldest(i.bankSyncs) : null, now),
+    apple: freshness('apple', i.appleAt ?? null, now),
     briefs: freshness('briefs', newest(i.briefDates), now),
     checkin: freshness('checkin', i.lastCheckin, now),
     prices: freshness('prices', i.pricesAt, now),

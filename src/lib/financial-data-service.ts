@@ -12,7 +12,7 @@ import { detectRecurring } from './finance/recurring'
 import { computeUpcoming } from './finance/upcoming'
 import { activeOffer, offerPaycheck, parseOffers } from './finance/jobIncome'
 import { reviewPromoExpiry } from './finance/due'
-import { overlayLiveDebts, LIVE_MAX_AGE_DAYS, type LiveAccountRow, type LiveLiabilityRow } from './finance/liveDebts'
+import { overlayLiveDebts, currentLiveAccounts, LIVE_QUERY_MAX_AGE_DAYS, type LiveAccountRow, type LiveLiabilityRow } from './finance/liveDebts'
 import type {
   DbDebtAccount,
   DbFinancialModule,
@@ -428,8 +428,11 @@ export async function getFinancialData(): Promise<FinancialData> {
       supabase.from('action_items').select('*').order('due_date', { ascending: true, nullsFirst: false }),
       supabase.from('portfolio_history').select('snapshot_date, total_value').order('snapshot_date', { ascending: true }).limit(60),
       // Bank-synced balances (Plaid, daily) + card/loan terms for the live debt overlay
+      // (imported statements such as Apple Card stay current longer; rows
+      // switched off by hand never count)
       supabase.from('accounts').select('name, type, institution, balance, updated_at')
-        .gte('updated_at', new Date(Date.now() - LIVE_MAX_AGE_DAYS * 86_400_000).toISOString()),
+        .or('is_active.is.null,is_active.eq.true')
+        .gte('updated_at', new Date(Date.now() - LIVE_QUERY_MAX_AGE_DAYS * 86_400_000).toISOString()),
       supabase.from('plaid_liabilities').select('account_name, minimum_payment, interest_rate, aprs'),
     ])
 
@@ -439,7 +442,7 @@ export async function getFinancialData(): Promise<FinancialData> {
     // Live where the bank reports it (Plaid), manual otherwise — with the
     // manual balance kept alongside when they disagree (no silent overwrite).
     const manualDebts = (debtsRes.data ?? []) as DbDebtAccount[]
-    const liveAccounts = (liveAcctRes.data ?? []) as LiveAccountRow[]
+    const liveAccounts = currentLiveAccounts((liveAcctRes.data ?? []) as LiveAccountRow[])
     const debts: DebtAccount[] =
       manualDebts.length > 0 || liveAccounts.length > 0
         ? overlayLiveDebts(
