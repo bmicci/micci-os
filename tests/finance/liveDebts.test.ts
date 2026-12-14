@@ -2,9 +2,10 @@
 import { describe, expect, it } from 'vitest'
 import type { DebtAccount } from '@/lib/financial-data'
 import {
-  overlayLiveDebts, last4, MANUAL_STALE_DAYS, LIVE_MAX_AGE_DAYS,
+  overlayLiveDebts, currentLiveAccounts, last4, MANUAL_STALE_DAYS, LIVE_MAX_AGE_DAYS,
   type LiveAccountRow, type LiveLiabilityRow, type ManualDebt, type ActivePromo,
 } from '@/lib/finance/liveDebts'
+import { APPLE_INSTITUTION, APPLE_BALANCE_MAX_AGE_DAYS } from '@/lib/finance/appleCard'
 
 const TODAY = new Date('2026-10-26T15:00:00Z')
 const daysAgo = (n: number) => new Date(TODAY.getTime() - n * 86_400_000).toISOString()
@@ -103,5 +104,35 @@ describe('overlayLiveDebts', () => {
   it('sorts smallest balance first (snowball order)', () => {
     const out = run([manual({ name: 'A 1000', balance: 900 }), manual({ name: 'B 2000', balance: 100 })], [])
     expect(out.map(d => d.balance)).toEqual([100, 900])
+  })
+})
+
+describe('imported Apple Card balance', () => {
+  const apple = (ageDays: number) => live({ name: 'Apple Card', institution: APPLE_INSTITUTION, balance: 842.17 }, ageDays)
+
+  it('stays live for a monthly statement cycle, where a bank balance would not', () => {
+    const [d] = run([], [apple(30)])
+    expect(d).toMatchObject({ name: 'Apple Card', balance: 842.17, source: 'live', category: 'Credit Card', rateUnknown: true })
+    expect(run([], [live({ name: 'Card ···9999', balance: 500 }, 30)])).toEqual([])
+  })
+
+  it('drops out once the import is older than the statement window', () => {
+    expect(run([], [apple(APPLE_BALANCE_MAX_AGE_DAYS + 1)])).toEqual([])
+  })
+
+  it('leaves the manual installments row alone', () => {
+    const out = run([manual({ name: 'Apple Card installments', balance: 733.19, category: 'Personal Loan' })], [apple(5)])
+    expect(out.map(d => [d.name, d.source])).toEqual([['Apple Card installments', 'manual'], ['Apple Card', 'live']])
+  })
+})
+
+describe('currentLiveAccounts', () => {
+  it('keeps bank rows within 3 days and imported rows within the statement window', () => {
+    const rows = [
+      live({ name: 'Bank fresh' }, LIVE_MAX_AGE_DAYS),
+      live({ name: 'Bank old' }, LIVE_MAX_AGE_DAYS + 1),
+      live({ name: 'Apple Card', institution: APPLE_INSTITUTION }, 30),
+    ]
+    expect(currentLiveAccounts(rows, TODAY).map(r => r.name)).toEqual(['Bank fresh', 'Apple Card'])
   })
 })

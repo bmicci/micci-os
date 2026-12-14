@@ -121,6 +121,14 @@ describe('computeFreshness', () => {
   it('no bank connections reads as missing', () => {
     const m = computeFreshness({ bankSyncs: [], briefDates: [], lastCheckin: null, pricesAt: null, debtsAt: null, tasksAt: null }, NOW)
     expect(m.bank.level).toBe('missing')
+    expect(m.apple.level).toBe('missing')
+  })
+  it('ages Apple Card by its newest imported line on a monthly clock', () => {
+    const base = { bankSyncs: [], briefDates: [], lastCheckin: null, pricesAt: null, debtsAt: null, tasksAt: null }
+    expect(computeFreshness({ ...base, appleAt: '2026-11-30' }, NOW).apple.level).toBe('fresh')
+    expect(computeFreshness({ ...base, appleAt: '2026-10-27' }, NOW).apple.level).toBe('aging')
+    expect(computeFreshness({ ...base, appleAt: '2026-10-15' }, NOW).apple.level).toBe('stale')
+    expect(FRESHNESS_RULES.apple.href).toBe('/import')
   })
 })
 

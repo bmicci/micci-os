@@ -10,6 +10,7 @@ import { shiftDay } from './health/dates'
 import { weekStart } from './weeklyKpis'
 import { isCheckedIn } from './today'
 import type { FreshnessInputs } from './freshness'
+import { APPLE_ACCOUNT_NAME } from './finance/appleCard'
 
 async function newestValue(supabase: SupabaseClient, table: string, column: string): Promise<string | null> {
   const { data, error } = await supabase.from(table).select(column)
@@ -22,6 +23,20 @@ async function newestValue(supabase: SupabaseClient, table: string, column: stri
   }
   const row = ((data as unknown as Record<string, unknown>[] | null)?.[0]) ?? null
   return row ? String(row[column]) : null
+}
+
+/** Newest Apple Card transaction date (statement import), or null before the first import. */
+export async function newestAppleTxn(supabase: SupabaseClient): Promise<string | null> {
+  const { data, error } = await supabase.from('transactions').select('transaction_date')
+    .eq('account_name', APPLE_ACCOUNT_NAME)
+    .order('transaction_date', { ascending: false })
+    .limit(1)
+  if (error) {
+    console.warn('[freshness] apple card:', error.message)
+    return null
+  }
+  const d = (data as { transaction_date: string | null }[] | null)?.[0]?.transaction_date
+  return d ? String(d).slice(0, 10) : null
 }
 
 /** Last day with a real check-in (rows can exist with every field empty). */
@@ -41,16 +56,17 @@ export function lastCheckinDay(daily: HealthDailyRow[], today: string): string |
 export async function loadFreshnessTimestamps(
   supabase: SupabaseClient | null,
 ): Promise<Omit<FreshnessInputs, 'briefDates' | 'lastCheckin'>> {
-  if (!supabase) return { bankSyncs: [], pricesAt: null, debtsAt: null, tasksAt: null }
-  const [plaidRes, pricesAt, debtsAt, tasksAt] = await Promise.all([
+  if (!supabase) return { bankSyncs: [], pricesAt: null, debtsAt: null, tasksAt: null, appleAt: null }
+  const [plaidRes, pricesAt, debtsAt, tasksAt, appleAt] = await Promise.all([
     // Only the sync columns: never select access_token here.
     supabase.from('plaid_items').select('last_synced_at, status').neq('status', 'removed'),
     newestValue(supabase, 'portfolio_positions', 'updated_at'),
     newestValue(supabase, 'debt_accounts', 'updated_at'),
     newestValue(supabase, 'action_items', 'updated_at'),
+    newestAppleTxn(supabase),
   ])
   const bankSyncs = ((plaidRes.data ?? []) as { last_synced_at: string | null }[]).map(r => r.last_synced_at)
-  return { bankSyncs, pricesAt, debtsAt, tasksAt }
+  return { bankSyncs, pricesAt, debtsAt, tasksAt, appleAt }
 }
 
 /** Check-in rows for the KPI window (service-role only table). */

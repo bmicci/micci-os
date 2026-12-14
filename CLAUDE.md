@@ -61,7 +61,7 @@ Color ratio: ~60% ink base, ~30% glass, <10% accent. Cyan is for actions and hea
 
 ## MONTHLY DATA ROUTINE (Brandon's side)
 
-Chase, Amex, Citi, PayPal and BofA transactions and balances sync automatically via Plaid (daily cron; do NOT also CSV-import those accounts — cross-source dedup can't match their differing account names). Remaining manual: loans and the HELOC that are not linked (see `docs/DATA_REFRESH_LOG.md`), Chase investments CSV at `/finance/investments`, and a glance at `/financial` Overview for red items. Cron auth: `CRON_SECRET` env var in Vercel (added Sep 18, 2026 — without it both crons silently 401'd; that was why data froze at Jul 24).
+Chase, Amex, Citi, PayPal and BofA transactions and balances sync automatically via Plaid (daily cron; do NOT also CSV-import those accounts — cross-source dedup can't match their differing account names). Apple Card is not on Plaid: a monthly Wallet export goes through its own card on `/import` (`src/lib/finance/appleCard.ts`, `/api/import/apple-card`), never the generic CSV import. Remaining manual: loans and the HELOC that are not linked (see `docs/DATA_REFRESH_LOG.md`), Chase investments CSV at `/finance/investments`, and a glance at `/financial` Overview for red items. Cron auth: `CRON_SECRET` env var in Vercel (added Sep 18, 2026 — without it both crons silently 401'd; that was why data froze at Jul 24).
 
 ## DOCS MAP
 
