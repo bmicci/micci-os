@@ -227,7 +227,7 @@ export const financeTools: AnyMicciTool[] = [
     name: 'micci_recurring_charges',
     title: 'Recurring charges',
     description:
-      'Subscriptions and bills detected from transactions (regular cadence + stable amount): monthly cost, last charge, price changes, and lapsed (stopped) services. Use for subscription audits, "what am I paying every month", negotiation targets. Also lists the subscription checker flags (still charging after a cancel decision, overlaps, price increases, renewals due, new sign-ups, review list) for "what should I cancel" questions. Charges on cards that are not synced (like Apple Card) do not appear.',
+      'Subscriptions and bills detected from transactions (regular cadence + stable amount): monthly cost, last charge, price changes, and lapsed (stopped) services. Use for subscription audits, "what am I paying every month", negotiation targets. Also lists the subscription checker flags (still charging after a cancel decision, overlaps, price increases, renewals due, new sign-ups, review list) for "what should I cancel" questions. Charges on cards that are neither synced nor imported (Apple Card until a statement is imported) do not appear.',
     inputSchema: z.strictObject({
       status: z.enum(['active', 'lapsed', 'all']).default('active').describe('Which charges to list'),
       kind: z.enum(['subscription', 'bill', 'all']).default('all').describe('Cancellable subscriptions vs fixed bills'),

@@ -198,7 +198,7 @@ export function findBlindSpots(rows: TxnRow[]): string[] {
   const syncsAppleCard = rows.some(r => /apple card/i.test(r.account_name ?? ''))
   if (paysAppleCard && !syncsAppleCard) {
     spots.push(
-      "Apple Card isn't synced, so anything billed to it, such as App Store subscriptions paid with that card, doesn't show here.",
+      "No Apple Card statement is imported yet, so anything billed to that card, such as App Store subscriptions, doesn't show here. Import one on the Import page.",
     )
   }
   return spots
