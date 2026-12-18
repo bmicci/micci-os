@@ -135,7 +135,7 @@ export default async function DashboardPage() {
   )
 
   return (
-    <div className="px-6 md:px-10 py-8 space-y-5 max-w-[1200px]">
+    <div className="px-4 sm:px-6 md:px-10 py-6 md:py-8 space-y-5 max-w-[1200px]">
 
       {/* ── Header — derived from today, never frozen ── */}
       <div className="flex items-end justify-between flex-wrap gap-2">

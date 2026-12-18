@@ -259,3 +259,22 @@ body {
 /* Horizontal chip rows: scroll without a visible scrollbar */
 .no-scrollbar { scrollbar-width: none; }
 .no-scrollbar::-webkit-scrollbar { display: none; }
+
+/* === Phone ergonomics (< 768px) === */
+@media (max-width: 767px) {
+  /* iOS Safari zooms the page when a focused field's text is under 16px,
+     and does not zoom back out. Keep fields at 16px on phones. */
+  input:not([type='checkbox']):not([type='radio']):not([type='range']),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
+
+/* No grey flash on tap; buttons and links respond without the 300ms delay */
+a,
+button,
+[role='button'] {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}

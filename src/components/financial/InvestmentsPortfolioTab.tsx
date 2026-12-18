@@ -589,7 +589,7 @@ export default function InvestmentsPortfolioTab({
 
       {/* ── C. Allocation Donuts ──────────────────────────────────── */}
       <Section title="Allocation: Current vs Target">
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 24 }}>
+        <div className="grid grid-cols-1 md:grid-cols-2" style={{ gap: 24 }}>
           <div>
             <p style={{ color: 'var(--text-muted)', fontSize: 12, marginBottom: 12, textAlign: 'center' }}>
               Current Allocation ({fmt(effectiveTotalValue)})
@@ -696,7 +696,7 @@ export default function InvestmentsPortfolioTab({
 
       {/* ── E. Scenario Projections ───────────────────────────────── */}
       <Section title="Year-End Scenario Projections">
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 16, marginBottom: 20 }}>
+        <div className="grid grid-cols-1 sm:grid-cols-3" style={{ gap: 16, marginBottom: 20 }}>
           {([
             { label: 'Conservative', pct: 5.4,  emoji: '🐻', color: '#94a3b8' },
             { label: 'Base',         pct: 13.9, emoji: '📊', color: '#5ee6ff' },

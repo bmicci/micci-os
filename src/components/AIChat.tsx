@@ -116,10 +116,10 @@ export default function AIChat() {
       <button
         onClick={() => setOpen((v) => !v)}
         aria-label="Toggle AI assistant"
+        // Position lives in classes so phones can sit it above the bottom
+        // tab bar (which grows by the home-bar inset); desktop is unchanged.
+        className="fixed right-4 md:right-6 bottom-[calc(76px_+_env(safe-area-inset-bottom))] md:bottom-[88px]"
         style={{
-          position: 'fixed',
-          bottom: 88,
-          right: 24,
           width: 52,
           height: 52,
           borderRadius: '50%',
@@ -144,12 +144,10 @@ export default function AIChat() {
       {/* Chat panel */}
       {open && (
         <div
+          // Phone: spans the width (a 400px panel overflowed a 390px screen)
+          // and fills the space above the button. Desktop: 400px panel as before.
+          className="fixed left-3 right-3 bottom-[calc(140px_+_env(safe-area-inset-bottom))] h-[calc(100dvh_-_164px_-_env(safe-area-inset-bottom)_-_env(safe-area-inset-top))] md:left-auto md:right-6 md:bottom-[152px] md:w-[400px] md:h-[calc(100vh_-_200px)]"
           style={{
-            position: 'fixed',
-            bottom: 152,
-            right: 24,
-            width: 400,
-            height: 'calc(100vh - 200px)',
             maxHeight: 640,
             display: 'flex',
             flexDirection: 'column',

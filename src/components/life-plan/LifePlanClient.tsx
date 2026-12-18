@@ -1229,7 +1229,7 @@ function FoundationView({ fd, rd, onSave }: {
 function EditPencil({ onClick }: { onClick: () => void }) {
   return (
     <button onClick={onClick} title="Edit"
-      className="absolute top-3 right-3 p-1.5 rounded-md transition-all opacity-0 group-hover:opacity-50 hover:!opacity-100 hover:bg-white/[0.08]"
+      className="absolute top-3 right-3 p-1.5 rounded-md transition-all opacity-50 [@media(hover:hover)]:opacity-0 group-hover:opacity-50 hover:!opacity-100 hover:bg-white/[0.08]"
       style={{ color: 'var(--text-muted)', background: 'transparent', border: 'none', cursor: 'pointer' }}>
       <Pencil size={13} strokeWidth={2} />
     </button>
