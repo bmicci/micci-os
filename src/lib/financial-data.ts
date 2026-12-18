@@ -306,12 +306,15 @@ export type { BurnAnalysis, RunwayProjection } from './finance/txnAggregate'
 import type { BurnAnalysis, RunwayProjection } from './finance/txnAggregate'
 import { EMPTY_BURN, computeRunwayProjection } from './finance/txnAggregate'
 export type { RecurringAnalysis, RecurringCharge } from './finance/recurring'
+export type { SubscriptionCheck, CheckItem, CheckFlag } from './finance/subscriptionChecker'
 export type { UpcomingItem } from './finance/upcoming'
 import type { UpcomingItem } from './finance/upcoming'
 import type { RecurringAnalysis } from './finance/recurring'
+import type { SubscriptionCheck } from './finance/subscriptionChecker'
 import type { OfferPaycheck } from './finance/jobIncome'
 export type { JobOffer, OfferPaycheck } from './finance/jobIncome'
 import { EMPTY_RECURRING } from './finance/recurring'
+import { EMPTY_CHECK } from './finance/subscriptionChecker'
 
 export interface FinancialData {
   debts: DebtAccount[]
@@ -343,6 +346,7 @@ export interface FinancialData {
   portfolio: PortfolioSnapshot | null
   monthlyFlows: MonthlyFlowPoint[]
   recurring: RecurringAnalysis
+  subscriptionCheck: SubscriptionCheck
   upcoming: UpcomingItem[]
 }
 
@@ -985,6 +989,7 @@ export function getAllData(): FinancialData {
     portfolio: null,
     monthlyFlows: [],
     recurring: EMPTY_RECURRING,
+    subscriptionCheck: EMPTY_CHECK,
     upcoming: [],
   }
 }

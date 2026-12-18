@@ -1,7 +1,8 @@
 'use client'
 
-import type { RecurringAnalysis, RecurringCharge } from '@/lib/financial-data'
+import type { RecurringAnalysis, RecurringCharge, SubscriptionCheck } from '@/lib/financial-data'
 import KPICard from './KPICard'
+import SubscriptionChecker from './SubscriptionChecker'
 
 // Live recurring-charge view — detected from imported transactions on every
 // load (see lib/finance/recurring.ts). Replaces the frozen 2025 audit list.
@@ -82,7 +83,7 @@ function ChargeTable({ charges, showStatusDate }: { charges: RecurringCharge[]; 
   )
 }
 
-export default function SubscriptionsTab({ recurring }: { recurring: RecurringAnalysis }) {
+export default function SubscriptionsTab({ recurring, check }: { recurring: RecurringAnalysis; check: SubscriptionCheck }) {
   if (!recurring.hasData) {
     return (
       <div className="glass-card p-8 text-center text-[13px]" style={{ color: 'var(--text-muted)' }}>
@@ -107,6 +108,8 @@ export default function SubscriptionsTab({ recurring }: { recurring: RecurringAn
         <strong style={{ color: 'var(--text-primary)' }}>{formatDate(recurring.dataEnd)}</strong> — a merchant counts as
         recurring when it charges on a regular cadence with a stable amount. Re-import CSVs at /import to refresh.
       </div>
+
+      <SubscriptionChecker check={check} />
 
       {/* KPIs */}
       <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
