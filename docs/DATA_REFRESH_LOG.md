@@ -21,6 +21,25 @@ _Last updated: Dec 5, 2026_
 - ⚙️ **Off:** an API-key runner (`/api/briefs/run`) with spend caps, behind
   `BRIEFS_API_ENABLED`. Needs the `brief_runs` migration before it can run.
 
+## ⚡ Dec 11, 2026 — Checking plan: month by month and what-ifs
+
+- **Month-by-month view:** `/finance/cashflow` now opens with the checking plan
+  card (also on the `/financial` Cash Flow tab): each month's start, money in,
+  money out, end and lowest day, plus a day-by-day list with what moved each
+  day (`planMonths`, walk `daily[].lines`).
+- **What-ifs, never counted in the headline:** `checking_plan.scenarios`
+  (`[{ id, label, note, editable, add: [{date, amount, label}], remove: [itemId] }]`;
+  `remove` names an item's `id`). Seeded Dec 11: the doc's late-refund path
+  (drops the Dec 18 BCBS refund and the Dec 31 Freedom payoff, adds a $40
+  minimum Jan 9 and a $2,693 payoff Jan 29), trade-in +$8,000, Citi extra
+  −$7,110, car lease −$850 (all placeholders dated Feb 28 per plan v17, editable
+  in the card), and Christmas money (amount to set). The app adds "paychecks at
+  your real net" when the accepted offer's pay-stub figure differs from
+  `net_per_check`. Ticking one in the card changes only the view; nothing is
+  saved. The MCP runway text lists each with its lowest day.
+- 🔁 **ROUTINE:** when the doc changes, keep `id` on the BCBS refund and the
+  Dec 31 Freedom payoff items, or the late-refund what-if drops those removes.
+
 ## ⚡ Dec 5, 2026 — Checking plan from the Cash Flow doc
 
 - **Source of truth:** Brandon's "Checking Cash Flow" Claude Doc, kept by his
@@ -39,9 +58,9 @@ _Last updated: Dec 5, 2026_
   items and dates (finances channel). The walk starts from live checking +
   savings, so if an item clears earlier than its date and the balance
   refreshes, move or drop that item or it counts twice.
-- **Not in the plan (or the app):** car lease, trade-in, Citi extra $7,110,
-  Christmas money, the doc's "refund late" alternate path. `/finance/cashflow`
-  (monthly model) still uses its own monthly lines.
+- **Not in the plan:** car lease, trade-in, Citi extra $7,110, Christmas
+  money, the doc's "refund late" alternate path. Since Dec 11 they are
+  what-ifs (see above).
 
 ## ⚡ Dec 4, 2026 — Real Schwab take-home
 
