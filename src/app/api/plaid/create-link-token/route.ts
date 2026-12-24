@@ -4,6 +4,7 @@ import { createClient, createServiceClient } from '@/lib/supabase/server'
 import { getPlaidClient, plaidConfigured } from '@/lib/plaid'
 import { statementsLinkRange } from '@/lib/statements'
 import { verifiedOwner } from '@/lib/supabase/require-user'
+import { decryptToken } from '@/lib/plaidTokens'
 
 interface PlaidErrorBody { error_type?: string; error_code?: string; error_message?: string; display_message?: string | null }
 /** Plaid's real error lives in the Axios response body, not err.message. */
@@ -74,7 +75,7 @@ export async function POST(request: NextRequest) {
         try {
           const { data } = await client.linkTokenCreate({
             ...base,
-            access_token: item.access_token,
+            access_token: decryptToken(item.access_token),
             ...(product === S
               ? { products: [S], statements: statementsLinkRange() }
               : { additional_consented_products: [product] }),

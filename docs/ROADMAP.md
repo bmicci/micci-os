@@ -67,7 +67,7 @@ Suggested order — top first. Audit items have no issue number yet.
 | audit | Tests for `txnAggregate` (burn, categories). CI runs tests + type check only: add lint, build, coverage | platform | — |
 | audit | Supabase cleanup migration: per-user RLS, merge duplicate policies, index foreign keys | platform | Brandon's approval to apply |
 | audit | Replace `xlsx` (no patched npm release); vitest 3 → 5 | platform | — |
-| audit | Encrypt Plaid access tokens (Vault) | platform | — |
+| shipping | Encrypt Plaid access tokens at rest: AES-256-GCM in app code (`src/lib/plaidTokens.ts`), key `PLAID_TOKEN_KEY` in Vercel; existing rows re-encrypt on the next sync | platform | Brandon sets `PLAID_TOKEN_KEY` and merges |
 | audit | `loading.tsx` / `error.tsx`, simpler nav | design | — |
 | #54 | Mobile-first layouts for every page. Shell pass in review (Dec 11): safe-area viewport, `h-dvh` shell, tab bar Home/Today/Money/Health/Actions, phone-sized AI chat, 16px fields (no iOS zoom), 16px page padding, stacked grids, scrolling tables, touch-visible edit buttons. Left: card views for the Master Plan tables | design | Brandon's merge |
 | #42 | Claude connector OAuth (retire secret URL; also fixes the 60s GET timeouts) | platform | — |

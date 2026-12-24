@@ -21,6 +21,7 @@
 
 import { Configuration, PlaidApi, PlaidEnvironments, type Transaction as PlaidTransaction } from 'plaid'
 import { syncStatements } from '@/lib/statements'
+import { decryptToken, encryptToken, needsEncryption } from '@/lib/plaidTokens'
 
 export function plaidConfigured(): boolean {
   return Boolean(process.env.PLAID_CLIENT_ID && process.env.PLAID_SECRET)
@@ -208,13 +209,25 @@ function toRow(userId: string, txn: PlaidTransaction, accountMap: Record<string,
  * Pending transactions are skipped — they'd churn (amount/name changes)
  * and the dashboard only needs settled reality.
  */
-export async function syncPlaidItem(service: any, item: DbPlaidItem): Promise<SyncResult> {
+export async function syncPlaidItem(service: any, stored: DbPlaidItem): Promise<SyncResult> {
   const client = getPlaidClient()
-  const institution = item.institution_name ?? 'Bank'
+  const institution = stored.institution_name ?? 'Bank'
   let added = 0, modified = 0, removed = 0
-  let cursor = item.sync_cursor ?? undefined
+  let cursor = stored.sync_cursor ?? undefined
+  // The rest of the sync works with the decrypted token in memory only.
+  let item: DbPlaidItem = stored
 
   try {
+    item = { ...stored, access_token: decryptToken(stored.access_token) }
+
+    // Rows saved before PLAID_TOKEN_KEY existed hold plaintext: encrypt them
+    // now. Best-effort — a failed write leaves the old value, which still works.
+    if (needsEncryption(stored.access_token)) {
+      const { error } = await service.from('plaid_items')
+        .update({ access_token: encryptToken(item.access_token) }).eq('id', stored.id)
+      if (error) console.warn(`[plaid] could not encrypt token for ${institution}:`, error.message)
+    }
+
     for (;;) {
       const { data } = await client.transactionsSync({
         access_token: item.access_token,
