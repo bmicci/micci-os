@@ -51,6 +51,14 @@ disallow-all, no `X-Powered-By`.
 ## Data
 Supabase RLS on every table; service-role client server-only. Plaid access
 tokens stay in `plaid_items` (deny-all RLS), never sent to the browser.
+Row-level security mirrors the app's owner rule (migration
+`20261224_rls_owner_only.sql`, once applied): every table the browser can
+reach requires `private.is_owner()`: the Google SSO owner account listed in
+`private.app_owners`, with a second factor (JWT `aal` = `aal2`). Per-user
+tables also keep `user_id = auth.uid()`. Tables with no policies stay
+deny-all (service client only). Any new table needs an `owner_all` policy,
+never `using (true)` or `auth.role() = 'authenticated'`; the migration's
+guard refuses to commit while such a policy exists.
 Statement PDFs in the private `statements` bucket, served only via 5-minute
 signed URLs to the owner.
 
