@@ -65,7 +65,7 @@ Suggested order — top first. Audit items have no issue number yet.
 | shipping | Phase 3, rest: freshness dots on dashboard cards, weekly KPIs from the `/today` rows (`src/lib/freshness.ts`, `src/lib/weeklyKpis.ts`) | platform | Brandon's merge |
 | shipping | Cash projection gaps: month-by-month checking plan view, what-ifs for the late refund, car lease, trade-in, Citi extra, Christmas money and the real $6,376.90 paycheck (`src/lib/finance/checkingPlan.ts`, `CheckingPlanCard`) | finance | — |
 | audit | Tests for `txnAggregate` (burn, categories). CI runs tests + type check only: add lint, build, coverage | platform | — |
-| audit | Supabase cleanup migration: per-user RLS, merge duplicate policies, index foreign keys | platform | Brandon's approval to apply |
+| shipping | RLS cleanup: owner-only policies (owner account + authenticator code) replace "any signed-in user" on about 40 tables, duplicates merged (`supabase/migrations/20261224_rls_owner_only.sql`, rollback in `supabase/rollback/`). Still open: index foreign keys; delete the `documents` bucket's upload-for-anyone storage policy (dashboard) | platform | Brandon's yes to apply |
 | audit | Replace `xlsx` (no patched npm release); vitest 3 → 5 | platform | — |
 | audit | Encrypt Plaid access tokens (Vault) | platform | — |
 | audit | `loading.tsx` / `error.tsx`, simpler nav | design | — |
