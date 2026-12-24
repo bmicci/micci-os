@@ -50,7 +50,13 @@ disallow-all, no `X-Powered-By`.
 
 ## Data
 Supabase RLS on every table; service-role client server-only. Plaid access
-tokens stay in `plaid_items` (deny-all RLS), never sent to the browser.
+tokens stay in `plaid_items` (deny-all RLS), never sent to the browser, and
+are encrypted at rest with AES-256-GCM (`src/lib/plaidTokens.ts`). The key is
+`PLAID_TOKEN_KEY` in Vercel (32 random bytes, base64: `openssl rand -base64 32`),
+the same value in Production and Preview because previews use the real
+database. Rows saved before the key existed are re-encrypted by the next sync.
+Never rotate or remove the key without first decrypting the stored tokens:
+without it every bank link stops syncing until it is re-linked.
 Statement PDFs in the private `statements` bucket, served only via 5-minute
 signed URLs to the owner.
 
