@@ -2,12 +2,15 @@ import Link from 'next/link'
 import { Users, Zap, Building2 } from 'lucide-react'
 import { getPipelineData } from '@/lib/pipeline-data'
 import { networkCompanies, networkPeople, touchLabel } from '@/lib/network'
+import { areasOf, openOpportunities, parseArea } from '@/lib/opportunity'
+import RolesCard from '@/components/pipeline/RolesCard'
 import { requireOwnerPage } from '@/lib/supabase/require-user'
 
 // Network — a light tracker for the people and companies from the 2026
 // executive search, kept for the occasional check-in now that the Schwab role
-// has started. The daily targets, submission alerts and "flood the funnel"
-// board are gone; every table and row is untouched.
+// has started, plus open roles checked against what would be worth a move
+// ($240K+ base, ideally $275K+ or Managing Director, near Dallas or in
+// Florida; rules in src/lib/opportunity.ts). No daily targets or alerts.
 
 export const dynamic = 'force-dynamic'
 export const metadata = { title: 'Network — Micci OS' }
@@ -23,6 +26,13 @@ const STATUS_COLORS: Record<string, string> = {
   closed: '#334155',
 }
 
+const AREA_FILTERS = [
+  { area: null, label: 'All', href: '/pipeline' },
+  { area: 'home', label: 'Close to home', href: '/pipeline?area=home' },
+  { area: 'florida', label: 'Florida', href: '/pipeline?area=florida' },
+  { area: 'remote', label: 'Remote', href: '/pipeline?area=remote' },
+] as const
+
 function statusChip(status: string) {
   const c = STATUS_COLORS[status] ?? '#64748b'
   return (
@@ -33,13 +43,20 @@ function statusChip(status: string) {
   )
 }
 
-export default async function NetworkPage() {
+export default async function NetworkPage({ searchParams }: {
+  searchParams: Promise<{ area?: string | string[] }>
+}) {
   await requireOwnerPage()
+  const area = parseArea((await searchParams).area)
   const data = await getPipelineData()
   const today = new Date().toISOString().slice(0, 10)
   const people = networkPeople(data.contacts, today)
   const due = people.filter(p => p.due)
-  const { talking, watching } = networkCompanies(data.companies)
+  const { talking, watching: allWatching } = networkCompanies(data.companies)
+  const watching = area ? allWatching.filter(c => areasOf(c.dfw_location).includes(area)) : allWatching
+  const allRoles = openOpportunities(data.reqs, data.companies)
+  const roles = area ? allRoles.filter(o => o.areas.includes(area)) : allRoles
+  const unplaced = area ? allRoles.filter(o => !o.place).length : 0
   const lastTouch = data.recentTouches[0]
 
   return (
@@ -85,6 +102,29 @@ export default async function NetworkPage() {
         </div>
       )}
 
+      {/* Location filter — applies to open roles and the watch list */}
+      <div className="flex items-center gap-2 flex-wrap">
+        {AREA_FILTERS.map(f => (
+          <Link key={f.label} href={f.href} aria-current={area === f.area ? 'true' : undefined}
+            className="text-[12px] font-semibold px-3 py-1.5 rounded-full"
+            style={{
+              background: area === f.area ? 'rgba(var(--accent-rgb), 0.15)' : 'transparent',
+              color: area === f.area ? 'var(--accent-cyan)' : 'var(--text-secondary)',
+              border: '1px solid var(--glass-line)', textDecoration: 'none',
+            }}>
+            {f.label}
+          </Link>
+        ))}
+        {unplaced > 0 && (
+          <span className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
+            {unplaced} role{unplaced > 1 ? 's' : ''} hidden: no location yet
+          </span>
+        )}
+      </div>
+
+      <RolesCard roles={roles} companyNames={data.companies.map(c => c.name)}
+        emptyText={area ? 'No open roles in this area.' : 'No open roles.'} />
+
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-start">
         {/* People */}
         <div className="lg:col-span-2 glass-card p-5">
@@ -129,7 +169,7 @@ export default async function NetworkPage() {
               {statusChip(c.status)}
             </Link>
           ))}
-          <details className="mt-3 pt-3" style={{ borderTop: '1px solid rgba(255,255,255,0.08)' }}>
+          <details key={area ?? 'all'} open={area !== null} className="mt-3 pt-3" style={{ borderTop: '1px solid rgba(255,255,255,0.08)' }}>
             <summary className="text-[11px] font-bold uppercase tracking-wider cursor-pointer" style={{ color: 'var(--text-muted)' }}>
               Watch list · {watching.length}
             </summary>

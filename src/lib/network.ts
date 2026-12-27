@@ -48,10 +48,14 @@ export function networkPeople(contacts: PipelineContact[], today: string): Netwo
 
 const CLOSED = new Set(['dormant', 'closed'])
 
+/** Not closed or dormant. */
+export const isOpenCompany = (c: PipelineCompany) => !CLOSED.has(c.status)
+
 /** Companies split into ones still in conversation and the watch list. */
 export function networkCompanies(companies: PipelineCompany[]) {
-  const talking = companies.filter(c => c.source === 'active_pipeline' && !CLOSED.has(c.status))
-  const watching = companies.filter(c => !(c.source === 'active_pipeline' && !CLOSED.has(c.status)))
+  const isTalking = (c: PipelineCompany) => c.source === 'active_pipeline' && isOpenCompany(c)
+  const talking = companies.filter(isTalking)
+  const watching = companies.filter(c => !isTalking(c))
   return { talking, watching }
 }
 

@@ -85,6 +85,7 @@ Suggested order — top first. Audit items have no issue number yet.
 ## 4 · Shipped (recent)
 | PR | What |
 |---|---|
+| (open) | `/pipeline` **open roles**: base salary flags ($240K minimum, $275K ideal), Managing Director highlight, Close to home / Florida / Remote filters, add and edit roles (`src/lib/opportunity.ts`) |
 | (open) | Dashboard **freshness dots** (bank sync, briefs, check-in, prices, debts, tasks) on each card plus a "Data" strip; **This week** KPI card (check-ins, habits, sleep, energy, actions done, spend vs last week); `/today` six-week KPI table |
 | (open) | **Apple Card statement import** on `/import`: Wallet CSV (or OFX/QFX/QBO) → transactions as Apple Card, re-imports skip duplicates, card balance kept on an `accounts` row and shown in debts for 45 days; Apple Card freshness dot. Also stops switched-off `accounts` rows from counting as live debts |
 | #83 | Runway follows `financial_settings.checking_plan` (the Checking Cash Flow doc) day by day through Feb 28, 2027 |
