@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createClient, createServiceClient } from '@/lib/supabase/server'
 import { getPlaidClient, plaidConfigured } from '@/lib/plaid'
 import { verifiedOwner } from '@/lib/supabase/require-user'
+import { decryptToken } from '@/lib/plaidTokens'
 
 // GET — list this user's connected institutions (never exposes tokens).
 export async function GET() {
@@ -44,7 +45,7 @@ export async function DELETE(request: NextRequest) {
 
   if (plaidConfigured()) {
     try {
-      await getPlaidClient().itemRemove({ access_token: item.access_token })
+      await getPlaidClient().itemRemove({ access_token: decryptToken(item.access_token) })
     } catch (err) {
       // Already-removed / invalid items shouldn't block local cleanup
       console.warn('[plaid/items] itemRemove failed (continuing):', err)

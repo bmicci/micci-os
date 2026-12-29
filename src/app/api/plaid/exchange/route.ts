@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createClient, createServiceClient } from '@/lib/supabase/server'
 import { getPlaidClient, plaidConfigured, syncPlaidItem, type DbPlaidItem } from '@/lib/plaid'
 import { verifiedOwner } from '@/lib/supabase/require-user'
+import { encryptToken } from '@/lib/plaidTokens'
 
 // Completes a Plaid Link flow: exchanges the public_token for a permanent
 // access_token, stores the item with an account-id → display-name map,
@@ -35,7 +36,7 @@ export async function POST(request: NextRequest) {
       .upsert({
         user_id: user.id,
         item_id: exchange.item_id,
-        access_token: exchange.access_token,
+        access_token: encryptToken(exchange.access_token),
         institution_name: institution_name ?? null,
         account_map: accountMap,
         status: 'active',
