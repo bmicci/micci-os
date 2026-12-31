@@ -1,7 +1,7 @@
 -- RLS cleanup: owner-only access on every table the browser can reach.
 --
--- NOT APPLIED AUTOMATICALLY. Brandon approves before this runs on
--- production (project ptrcyxqybzqwwkridvze). Rollback:
+-- Applied to production (project ptrcyxqybzqwwkridvze) on Dec 30, 2026 with
+-- Brandon's approval, as migration rls_owner_only. Rollback:
 -- supabase/rollback/20261224_rls_owner_only_down.sql
 --
 -- Why: about 40 tables let ANY signed-in Supabase user read and write

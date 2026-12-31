@@ -50,15 +50,23 @@ disallow-all, no `X-Powered-By`.
 
 ## Data
 Supabase RLS on every table; service-role client server-only. Plaid access
-tokens stay in `plaid_items` (deny-all RLS), never sent to the browser.
+tokens stay in `plaid_items` (deny-all RLS), never sent to the browser, and
+are encrypted at rest with AES-256-GCM (`src/lib/plaidTokens.ts`). The key is
+`PLAID_TOKEN_KEY` in Vercel (32 random bytes, base64: `openssl rand -base64 32`),
+set for Production only (Dec 29, 2026), so a sync started from a preview
+deployment can't read the tokens. All 5 items were encrypted by the Dec 30 sync.
+Never rotate or remove the key without first decrypting the stored tokens:
+without it every bank link stops syncing until it is re-linked.
 Row-level security mirrors the app's owner rule (migration
-`20261224_rls_owner_only.sql`, once applied): every table the browser can
-reach requires `private.is_owner()`: the Google SSO owner account listed in
+`20261224_rls_owner_only.sql`, applied Dec 30, 2026; rollback in
+`supabase/rollback/`): every table the browser can reach requires
+`private.is_owner()`: the Google SSO owner account listed in
 `private.app_owners`, with a second factor (JWT `aal` = `aal2`). Per-user
 tables also keep `user_id = auth.uid()`. Tables with no policies stay
-deny-all (service client only). Any new table needs an `owner_all` policy,
-never `using (true)` or `auth.role() = 'authenticated'`; the migration's
-guard refuses to commit while such a policy exists.
+deny-all (service client only), including `transactions_archive` (CSV copies
+of Plaid rows set aside Dec 30, 2026). Any new table needs an `owner_all`
+policy, never `using (true)` or `auth.role() = 'authenticated'`; the
+migration's guard refuses to commit while such a policy exists.
 Statement PDFs in the private `statements` bucket, served only via 5-minute
 signed URLs to the owner.
 
