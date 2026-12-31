@@ -88,7 +88,7 @@ Current context: ${section}
 Today: ${today}
 
 Key facts:
-- Director, AI & Data Science at Charles Schwab (Legal & Government Affairs) since Nov 16, 2026; paid every other Friday from Dec 4. The job search is over.
+- Director, AI & Data Science at Charles Schwab (Legal & Government Affairs) since Nov 16, 2026; paid every other Friday from Dec 4. Not actively job hunting, but open to offers: $240K+ base (ideally $275K+ or Managing Director), near Dallas or in Florida. Tracked at /pipeline.
 - Texas CU HELOC @ 6.85% ($190K limit) — high-rate debt rolled onto it; 0% promos paid from HELOC as they expire
 - The cash runway (cash-out date) is the number that matters most
 - TRT protocol active (Testosterone + hCG + Anastrozole)
