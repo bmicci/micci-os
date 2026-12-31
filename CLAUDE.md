@@ -18,7 +18,7 @@ This is NOT a greenfield build. Every section below is built and live. Do not sc
 
 | Route | Section | State |
 |---|---|---|
-| `/dashboard` | Command center summary; a freshness dot per card (`src/lib/freshness.ts`) and a This week KPI card (`src/lib/weeklyKpis.ts`) | ✅ live |
+| `/dashboard` | Command center: greeting + one-sentence quick add (parses into chips, saves to `action_items`, Undo), tickable Today card, check-in card (energy slider + habit taps writing `health_checkins`), two-week strip, year in numbers + goals by area (logic in `src/lib/dashboard/`); runway ribbon, money card, a freshness dot per card (`src/lib/freshness.ts`) and a This week KPI card (`src/lib/weeklyKpis.ts`) | ✅ live |
 | `/today` | Daily log: top 3 actions, evening check-in + streak, money today (next payday, bills due this week), this morning's briefs, six-week KPI table. Reads only; logic in `src/lib/today.ts` and `src/lib/weeklyKpis.ts` | ✅ live |
 | `/financial` | 8-tab financial dashboard (Overview · Cash Flow · Spending · HELOC Plan · Debt Payoff · Subscriptions · Investments · Net Worth) | ✅ live from Supabase |
 | `/finance/*` | Simulators: paycheck, heloc, cashflow, scenarios, investments, tax, calculators; `/finance/plan` Master Plan (0% promo countdown from live `promo_deadlines`, plan vs live balances, cash ledger, card payoff tracker) | ✅ live |

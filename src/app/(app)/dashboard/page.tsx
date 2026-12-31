@@ -15,9 +15,15 @@ import { requireOwnerPage } from '@/lib/supabase/require-user'
 import { computeFreshness } from '@/lib/freshness'
 import { kpiWindowStart, lastCheckinDay, loadDailyRows, loadFreshnessTimestamps, loadKpiTxns } from '@/lib/freshnessLoader'
 import { weeklyKpis } from '@/lib/weeklyKpis'
-import { shiftDay } from '@/lib/health/dates'
+import { shiftDay, weekday } from '@/lib/health/dates'
 import { FreshnessDot, FreshnessStrip } from '@/components/dashboard/FreshnessDot'
 import { WeeklyKpiCard } from '@/components/dashboard/WeeklyKpis'
+import QuickAdd from '@/components/dashboard/QuickAdd'
+import TodayCard from '@/components/dashboard/TodayCard'
+import WeekStrip from '@/components/dashboard/WeekStrip'
+import CheckinCard from '@/components/dashboard/CheckinCard'
+import YearCard from '@/components/dashboard/YearCard'
+import { chicagoClock, goalsByArea, greeting, habitStreaks, todayList, weekStrip, yearNumbers } from '@/lib/dashboard/life'
 
 export const dynamic = 'force-dynamic'
 export const metadata = { title: 'Command Center — Micci OS' }
@@ -26,10 +32,14 @@ export const metadata = { title: 'Command Center — Micci OS' }
 // Command Center — the front door. Everything derives from TODAY and live
 // data (rule: time never freezes). No hardcoded dates, no frozen headers.
 //   1. Runway ribbon — the season's headline number
-//   2. Today across everything — money, tasks, health in one feed
-//   3. Money this month — mini in/out + upcoming deadline pills
+//   2. Today (tickable) + check-in (energy + habits)
+//   3. Next two weeks, this morning's briefs, money this month + the year
 //   4. Current role — the accepted offer (Schwab), where the job pipeline was
 //   5. Section pulses
+// Dec 2026 interactive redesign: a greeting with a one-sentence quick add,
+// a tickable Today card, a check-in card (energy + habits) that writes the
+// day's check-in, a two-week strip and the year in numbers. Writes go
+// through the existing APIs; logic in src/lib/dashboard/.
 // Each card carries a freshness dot for its data source (src/lib/freshness.ts)
 // and "This week" rolls the /today rows up by week (src/lib/weeklyKpis.ts).
 // ═══════════════════════════════════════════════════════════════════════════
@@ -37,8 +47,6 @@ export const metadata = { title: 'Command Center — Micci OS' }
 function fmtRound(n: number): string {
   return '$' + Math.round(n).toLocaleString('en-US')
 }
-
-const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 export default async function DashboardPage() {
@@ -51,12 +59,13 @@ export default async function DashboardPage() {
   const [data, protocolsRes, goalsRes, perksRes, briefHeadlines, stamps, daily, kpiTxns] = await Promise.all([
     getFinancialData(),
     supabase?.from('hormone_protocols').select('name, dosage, day_of_week, time_of_day, is_active').eq('is_active', true) ?? Promise.resolve({ data: null }),
-    supabase?.from('goals').select('id', { count: 'exact', head: true }).eq('status', 'active') ?? Promise.resolve({ count: null }),
+    supabase?.from('goals').select('section, completed, status, completed_at') ?? Promise.resolve({ data: null }),
     supabase?.from('perk_credits').select('amount, used, used_amount') ?? Promise.resolve({ data: null }),
     loadBriefHeadlines(supabase, await createClient(), todayCT).catch(() => []),
     loadFreshnessTimestamps(supabase).catch(() => ({ bankSyncs: [], pricesAt: null, debtsAt: null, tasksAt: null })),
     // Check-ins: far enough back to find the last logged day, not just the KPI weeks.
-    loadDailyRows(supabase, shiftDay(todayCT, -120)).catch(() => []),
+    // ...and back to Jan 1 for the year in numbers.
+    loadDailyRows(supabase, [shiftDay(todayCT, -120), `${todayCT.slice(0, 4)}-01-01`].sort()[0]).catch(() => []),
     loadKpiTxns(supabase, kpiSince).catch(() => null),
   ])
 
@@ -83,17 +92,13 @@ export default async function DashboardPage() {
   const helocBal = debts.find(d => d.category === 'HELOC')?.balance ?? 0
   const helocLeft = HELOC_LIMIT - helocBal
 
-  // ── Derived: today feed ──
+  // ── Derived: today ──
   const today = new Date()
-  const dow = DOW[today.getDay()]
-  const dateLabel = today.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })
+  // Brandon's weekday, not the server's (Vercel runs in UTC).
+  const dow = weekday(todayCT)
 
   const openActions = actionItems.filter(i => (i.status ?? 'active') === 'active')
   const overdueActions = openActions.filter(i => i.dueDate && daysUntil(i.dueDate) < 0).length
-  const actionsToday = openActions
-    .filter(i => i.priority === 'red' || (i.dueDate && daysUntil(i.dueDate) <= 30))
-    .sort((a, b) => (a.dueDate ?? '9999').localeCompare(b.dueDate ?? '9999'))
-    .slice(0, 4)
 
   // ── Derived: current role (the accepted offer) ──
   const accepted = activeOffer(offers.map(o => o.offer))
@@ -107,7 +112,26 @@ export default async function DashboardPage() {
     return s.toLowerCase().includes(dow.toLowerCase()) || s.toLowerCase() === 'daily'
   })
 
-  const goalsCount = (goalsRes as any).count ?? null
+  const goalRows = ((goalsRes as any).data ?? []) as { section: string | null; completed: boolean | null; status: string | null; completed_at: string | null }[]
+  const goalsCount = (goalsRes as any).data ? goalRows.filter(g => g.status === 'active').length : null
+
+  // ── Derived: interactive life cards ──
+  const clock = chicagoClock()
+  const nowLabel = new Date().toLocaleTimeString('en-US', { timeZone: 'America/Chicago', hour: 'numeric', minute: '2-digit' })
+  const todayRows = todayList(actionItems, todayCT)
+  const emp = runwayProjection.employment
+  const strip = weekStrip({
+    today: todayCT,
+    actions: actionItems,
+    upcoming,
+    firstPayday: emp?.firstPayday ?? null,
+    employer: emp?.employer ?? null,
+  })
+  const habits = habitStreaks(daily, todayCT)
+  const energyToday = daily.find(r => r.day === todayCT)?.energy_level ?? null
+  const year = yearNumbers({ today: todayCT, actions: actionItems, goals: goalRows, daily })
+  const areas = goalsByArea(goalRows)
+
   const perksUnclaimed = ((perksRes.data ?? []) as any[])
     .filter(p => !p.used)
     .reduce((s, p) => s + (Number(p.amount ?? 0) - Number(p.used_amount ?? 0)), 0)
@@ -130,25 +154,22 @@ export default async function DashboardPage() {
     .sort((a, b) => a.expires.localeCompare(b.expires))
     .slice(0, 3)
 
-  const dot = (c: string) => (
-    <span className="w-[7px] h-[7px] rounded-full shrink-0" style={{ background: c }} />
-  )
-
   return (
     <div className="px-4 sm:px-6 md:px-10 py-6 md:py-8 space-y-5 max-w-[1200px]">
 
-      {/* ── Header — derived from today, never frozen ── */}
-      <div className="flex items-end justify-between flex-wrap gap-2">
-        <div>
-          <h1 className="text-3xl font-bold gradient-text mb-1">Command Center</h1>
-          <p className="text-[var(--text-secondary)] text-sm">
-            {today.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}
+      {/* ── Greeting + quick add — derived from today, never frozen ── */}
+      <div className="flex items-start justify-between flex-wrap gap-4 pt-1">
+        <div className="flex-1 min-w-0">
+          <p className="text-[var(--text-secondary)] text-[13px] mb-0.5">
+            {today.toLocaleDateString('en-US', { timeZone: 'America/Chicago', weekday: 'long', month: 'long', day: 'numeric' })}
             {' · '}{runwayProjection.employment
               ? (runwayProjection.employment.daysUntilFirstCheck > 0
                   ? `${runwayProjection.employment.employer} · first check ${new Date(runwayProjection.employment.firstPayday + 'T00:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`
                   : `${runwayProjection.employment.employer} · back to green`)
               : 'Back to green'}
           </p>
+          <h1 className="text-[34px] md:text-[44px] font-semibold tracking-tight text-[var(--text-primary)] leading-[1.1] mb-4">{greeting(clock.hour)}</h1>
+          <QuickAdd today={todayCT} />
         </div>
         {portfolio && (
           <div className="text-right">
@@ -162,17 +183,6 @@ export default async function DashboardPage() {
 
       {/* ── How current each source is — dots repeat on the cards below ── */}
       <FreshnessStrip map={fresh} />
-
-      {/* ── This morning — every brief's headline, links into /briefs ── */}
-      {briefHeadlines.some(h => h.date) && (
-        <section>
-          <div className="flex items-baseline justify-between mb-2">
-            <h2 className="text-[12px] font-semibold uppercase tracking-wider text-[var(--text-muted)] flex items-center gap-2">This morning <FreshnessDot f={fresh.briefs} /></h2>
-            <Link href="/briefs" className="text-[12px] text-[var(--text-muted)] hover:text-[var(--accent-cyan)]">All briefs →</Link>
-          </div>
-          <MorningOverview headlines={briefHeadlines} today={todayCT} compact />
-        </section>
-      )}
 
       {/* ── 1. Runway ribbon — the season's headline ── */}
       <div className="rounded-xl px-5 py-4 flex items-center gap-6 flex-wrap"
@@ -264,64 +274,54 @@ export default async function DashboardPage() {
         )}
       </div>
 
-      {/* ── 2+3. Today feed + Money mini ── */}
+      {/* ── 2. Today (tickable) + check-in (energy + habits) ── */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-stretch">
-
-        {/* Today — across everything */}
-        <div className="lg:col-span-2 glass-card p-5">
-          <div className="flex justify-between items-baseline mb-2">
-            <h3 className="text-[13px] font-bold text-[var(--text-primary)] flex items-center gap-2"><ClipboardList size={14} strokeWidth={2} className="text-[var(--accent-cyan)]" /> Today — across everything <FreshnessDot f={fresh.tasks} /></h3>
-            <span className="text-[10px] text-[var(--text-muted)]">{dateLabel}</span>
-          </div>
-
-          <div>
-            {actionsToday.map(item => (
-              <Link key={item.id ?? item.title} href="/tasks"
-                className="flex items-center gap-3 py-2 text-[12.5px] hover:bg-white/[0.02] transition-colors"
-                style={{ borderTop: '1px solid rgba(255,255,255,0.05)' }}>
-                {dot(item.priority === 'red' ? '#ef4444' : item.priority === 'amber' ? '#f59e0b' : '#5ee6ff')}
-                <span className="flex-1 text-[var(--text-primary)] truncate">{item.title}</span>
-                <span className="font-mono text-[11px] shrink-0"
-                  style={{ color: item.dueDate && daysUntil(item.dueDate) < 0 ? '#ef4444' : 'var(--text-muted)' }}>
-                  {item.amount ? fmtRound(item.amount) + ' · ' : ''}{item.dueDate ? dueLabel(daysUntil(item.dueDate)) : 'open'}
-                </span>
-              </Link>
-            ))}
-            {protocolsToday.map((p, i) => (
-              <Link key={`hp-${i}`} href="/health"
-                className="flex items-center gap-3 py-2 text-[12.5px] hover:bg-white/[0.02] transition-colors"
-                style={{ borderTop: '1px solid rgba(255,255,255,0.05)' }}>
-                {dot('#22c55e')}
-                <span className="flex-1 text-[var(--text-primary)] truncate">{p.name} · {p.dosage}</span>
-                <span className="font-mono text-[11px] text-[var(--text-muted)] shrink-0">{p.time_of_day ?? 'today'}</span>
-              </Link>
-            ))}
-            {actionsToday.length + protocolsToday.length === 0 && (
-              <div className="py-6 text-center text-[12px] text-[var(--text-muted)]">
-                Clear day — nothing due across money, tasks, or health.
+        <div className="lg:col-span-2">
+          <TodayCard
+            rows={todayRows}
+            protocols={protocolsToday.map(p => ({ name: p.name, dosage: p.dosage ?? null, time: p.time_of_day ?? null }))}
+            nowLabel={nowLabel}
+            nowMinutes={clock.hour * 60 + clock.minute}
+            freshness={<FreshnessDot f={fresh.tasks} />}
+            footer={
+              <div className="flex gap-6 flex-wrap">
+                <div>
+                  <div className="font-mono text-[15px] font-bold text-[var(--text-primary)]">{fmtRound(liquid)}</div>
+                  <div className="text-[9.5px] uppercase tracking-widest text-[var(--text-muted)]">Liquid</div>
+                </div>
+                <div>
+                  <div className="font-mono text-[15px] font-bold text-[var(--text-primary)]">{portfolio ? fmtK(portfolio.value + portfolio.employerSupplement) : '—'}</div>
+                  <div className="text-[9.5px] uppercase tracking-widest text-[var(--text-muted)]">Portfolio</div>
+                </div>
+                <div>
+                  <div className="font-mono text-[15px] font-bold" style={{ color: overdueActions > 0 ? '#f87171' : 'var(--text-primary)' }}>{overdueActions}</div>
+                  <div className="text-[9.5px] uppercase tracking-widest text-[var(--text-muted)]">Overdue</div>
+                </div>
               </div>
-            )}
-          </div>
-
-          {/* Stat line */}
-          <div className="flex gap-7 flex-wrap mt-4 pt-3" style={{ borderTop: '1px solid rgba(255,255,255,0.08)' }}>
-            <div>
-              <div className="font-mono text-[15px] font-bold text-[var(--text-primary)]">{fmtRound(liquid)}</div>
-              <div className="text-[9.5px] uppercase tracking-widest text-[var(--text-muted)]">Liquid</div>
-            </div>
-            <div>
-              <div className="font-mono text-[15px] font-bold text-[var(--text-primary)]">{portfolio ? fmtK(portfolio.value + portfolio.employerSupplement) : '—'}</div>
-              <div className="text-[9.5px] uppercase tracking-widest text-[var(--text-muted)]">Portfolio</div>
-            </div>
-            <div>
-              <div className="font-mono text-[15px] font-bold text-[var(--text-primary)]">{protocolsToday.length}</div>
-              <div className="text-[9.5px] uppercase tracking-widest text-[var(--text-muted)]">Protocols today</div>
-            </div>
-          </div>
+            }
+          />
         </div>
+        <CheckinCard today={todayCT} habits={habits} energy={energyToday} freshness={<FreshnessDot f={fresh.checkin} />} />
+      </div>
 
+      {/* ── 3. Next two weeks — tap a day ── */}
+      <WeekStrip days={strip} />
+
+      {/* ── This morning — every brief's headline, links into /briefs ── */}
+      {briefHeadlines.some(h => h.date) && (
+        <section>
+          <div className="flex items-baseline justify-between mb-2">
+            <h2 className="text-[12px] font-semibold uppercase tracking-wider text-[var(--text-muted)] flex items-center gap-2">This morning <FreshnessDot f={fresh.briefs} /></h2>
+            <Link href="/briefs" className="text-[12px] text-[var(--text-muted)] hover:text-[var(--accent-cyan)]">All briefs →</Link>
+          </div>
+          <MorningOverview headlines={briefHeadlines} today={todayCT} compact />
+        </section>
+      )}
+
+      {/* ── Money this month + the year in numbers ── */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-stretch">
         {/* Money — this month */}
-        <div className="glass-card p-5 flex flex-col">
+        <div className="lg:col-span-2 glass-card p-5 flex flex-col">
           <h3 className="text-[13px] font-bold text-[var(--text-primary)] mb-2 flex items-center gap-2"><ArrowLeftRight size={14} strokeWidth={2} className="text-[var(--accent-cyan)]" /> Money — this month <FreshnessDot f={fresh.bank} /></h3>
           <div className="flex items-end gap-[3px] h-[64px]">
             {flows.map(f => (
@@ -388,6 +388,7 @@ export default async function DashboardPage() {
             })}
           </div>
         </div>
+        <YearCard numbers={year} areas={areas} />
       </div>
 
       {/* ── This week — the /today rows rolled up, vs last week ── */}
