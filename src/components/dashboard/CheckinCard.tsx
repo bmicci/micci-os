@@ -65,13 +65,13 @@ export default function CheckinCard({ today, habits, energy, freshness }: {
   }
 
   return (
-    <div className="glass-card p-5 flex flex-col">
+    <div className="glass-card p-6 flex flex-col h-full">
       <div className="flex justify-between items-baseline mb-3">
-        <h3 className="text-[15px] font-bold text-[var(--text-primary)] flex items-center gap-2">
-          <Zap size={15} strokeWidth={2} className="text-[var(--accent-cyan)]" /> Check-in {freshness}
+        <h3 className="text-[13px] font-medium text-[var(--text-secondary)] flex items-center gap-2">
+          <Zap size={15} strokeWidth={2} /> Check-in {freshness}
         </h3>
         <span className="text-[12px] text-[var(--text-secondary)]">
-          {status === 'saving' ? 'Saving…' : status === 'saved' ? 'Saved' : status === 'error' ? <span style={{ color: '#fca5a5' }}>Not saved</span> : `${doneCount} of ${habits.length}`}
+          {status === 'saving' ? 'Saving…' : status === 'saved' ? 'Saved' : status === 'error' ? <span style={{ color: 'var(--dash-status, #fbbf24)' }}>Not saved</span> : `${doneCount} of ${habits.length}`}
         </span>
       </div>
 
@@ -113,7 +113,7 @@ export default function CheckinCard({ today, habits, energy, freshness }: {
                   {isOn && <Check size={13} strokeWidth={3} color="#070b1a" />}
                 </span>
                 <span className={`flex-1 text-[14px] ${isOn ? 'line-through text-[var(--text-muted)]' : 'text-[var(--text-primary)]'}`}>{h.label}</span>
-                <span className="text-[12px] shrink-0 flex items-center gap-1" style={{ color: streak >= 3 ? '#fbbf24' : 'var(--text-muted)' }}>
+                <span className="text-[12px] shrink-0 flex items-center gap-1" style={{ color: streak >= 3 ? 'var(--text-secondary)' : 'var(--text-muted)' }}>
                   {streak >= 3 && <Flame size={12} />}{streak} {streak === 1 ? 'day' : 'days'}
                 </span>
               </button>

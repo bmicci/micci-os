@@ -14,8 +14,8 @@ export default function YearCard({ numbers, areas }: { numbers: YearNumbers; are
   ]
   return (
     <div className="glass-card p-5 flex flex-col">
-      <h3 className="text-[15px] font-bold text-[var(--text-primary)] flex items-center gap-2 mb-3">
-        <Sparkles size={15} strokeWidth={2} className="text-[var(--accent-cyan)]" /> {numbers.year} in numbers
+      <h3 className="text-[13px] font-medium text-[var(--text-secondary)] flex items-center gap-2 mb-3">
+        <Sparkles size={15} strokeWidth={2} /> {numbers.year} in numbers
       </h3>
       <div className="grid grid-cols-2 gap-2">
         {tiles.map(t => (
@@ -40,7 +40,7 @@ export default function YearCard({ numbers, areas }: { numbers: YearNumbers; are
                   <span className="font-mono text-[11.5px] text-[var(--text-muted)]">{a.done} of {a.total} · {a.pct}%</span>
                 </div>
                 <div className="h-[3px] rounded-full mt-1" style={{ background: 'rgba(255,255,255,0.1)' }}>
-                  <div className="h-full rounded-full" style={{ width: `${Math.max(a.pct, a.done > 0 ? 2 : 0)}%`, background: 'var(--accent-gradient)' }} />
+                  <div className="h-full rounded-full" style={{ width: `${Math.max(a.pct, a.done > 0 ? 2 : 0)}%`, background: 'rgba(242,245,255,0.75)' }} />
                 </div>
               </li>
             ))}

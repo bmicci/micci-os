@@ -9,12 +9,9 @@ import Link from 'next/link'
 import { CalendarDays } from 'lucide-react'
 import type { StripDay, StripKind } from '@/lib/dashboard/life'
 
-const KIND_COLOR: Record<StripKind, string> = {
-  action: 'rgba(242,245,255,0.85)',
-  bill: '#f59e0b',
-  promo: '#a78bfa',
-  payday: '#22c55e',
-}
+// White dots on glass; only items that need a look take the status accent.
+const DOT = 'rgba(242,245,255,0.8)'
+const STATUS = 'var(--dash-status, #fbbf24)'
 const KIND_LABEL: Record<StripKind, string> = { action: 'Task', bill: 'Bill', promo: 'Promo ends', payday: 'Payday' }
 const MAX_DOTS = 4
 
@@ -24,16 +21,12 @@ export default function WeekStrip({ days }: { days: StripDay[] }) {
   const day = days.find(d => d.date === selected) ?? null
 
   return (
-    <div className="glass-card p-4 md:p-5">
+    <div className="glass-card p-5 md:p-6">
       <div className="flex items-baseline justify-between mb-3">
-        <h3 className="text-[15px] font-bold text-[var(--text-primary)] flex items-center gap-2">
-          <CalendarDays size={15} strokeWidth={2} className="text-[var(--accent-cyan)]" /> Next two weeks
+        <h3 className="text-[13px] font-medium text-[var(--text-secondary)] flex items-center gap-2">
+          <CalendarDays size={15} strokeWidth={2} /> Next two weeks
         </h3>
-        <div className="hidden sm:flex items-center gap-3 text-[11px] text-[var(--text-muted)]">
-          {(Object.keys(KIND_LABEL) as StripKind[]).map(k => (
-            <span key={k} className="flex items-center gap-1.5"><span className="w-[6px] h-[6px] rounded-full" style={{ background: KIND_COLOR[k] }} />{KIND_LABEL[k]}</span>
-          ))}
-        </div>
+        <Link href="/planner" className="text-[12px] text-[var(--text-muted)] hover:text-[var(--accent-cyan)]">Planner →</Link>
       </div>
 
       <div className="flex gap-1.5 overflow-x-auto pb-1 -mx-1 px-1 snap-x" role="tablist" aria-label="Days">
@@ -54,10 +47,10 @@ export default function WeekStrip({ days }: { days: StripDay[] }) {
               }}
             >
               <div className="text-[11px] text-[var(--text-muted)] whitespace-nowrap">{d.weekday}</div>
-              <div className="text-[18px] font-semibold leading-tight" style={{ color: urgent ? '#fca5a5' : 'var(--text-primary)' }}>{d.dayNum}</div>
+              <div className="text-[18px] font-semibold leading-tight" style={{ color: urgent ? STATUS : 'var(--text-primary)' }}>{d.dayNum}</div>
               <div className="flex items-center gap-[3px] h-[10px] mt-1">
                 {d.items.slice(0, MAX_DOTS).map((i, n) => (
-                  <span key={n} className="w-[5px] h-[5px] rounded-full" style={{ background: KIND_COLOR[i.kind] }} />
+                  <span key={n} className="w-[5px] h-[5px] rounded-full" style={{ background: i.urgent ? STATUS : DOT }} />
                 ))}
                 {d.items.length > MAX_DOTS && <span className="text-[9px] text-[var(--text-muted)] ml-[1px]">+{d.items.length - MAX_DOTS}</span>}
               </div>
@@ -74,8 +67,8 @@ export default function WeekStrip({ days }: { days: StripDay[] }) {
             <ul className="space-y-1.5">
               {day.items.map((i, n) => (
                 <li key={n} className="flex items-center gap-3 text-[13px]">
-                  <span className="w-[7px] h-[7px] rounded-full shrink-0" style={{ background: KIND_COLOR[i.kind] }} />
-                  <span className="flex-1 min-w-0 truncate" style={{ color: i.urgent ? '#fca5a5' : 'var(--text-primary)' }}>{i.label}</span>
+                  <span className="w-[7px] h-[7px] rounded-full shrink-0" style={{ background: i.urgent ? STATUS : DOT }} />
+                  <span className="flex-1 min-w-0 truncate text-[var(--text-primary)]">{i.label}</span>
                   <span className="text-[11.5px] text-[var(--text-muted)] shrink-0">
                     {i.amount != null ? `$${Math.round(i.amount).toLocaleString('en-US')} · ` : ''}{KIND_LABEL[i.kind]}
                   </span>
@@ -83,7 +76,6 @@ export default function WeekStrip({ days }: { days: StripDay[] }) {
               ))}
             </ul>
           )}
-          <Link href="/planner" className="inline-block mt-2.5 text-[12px] text-[var(--text-muted)] hover:text-[var(--accent-cyan)]">Open planner →</Link>
         </div>
       )}
     </div>

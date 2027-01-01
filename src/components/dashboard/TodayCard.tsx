@@ -78,21 +78,21 @@ export default function TodayCard({ rows, protocols, nowLabel, nowMinutes, fresh
   const dayPct = Math.min(100, Math.max(0, ((now.minutes - 360) / (1440 - 360)) * 100))
 
   return (
-    <div className="glass-card p-5 flex flex-col">
+    <div className="glass-card p-6 flex flex-col h-full">
       <div className="flex justify-between items-baseline mb-3">
-        <h3 className="text-[15px] font-bold text-[var(--text-primary)] flex items-center gap-2">
-          <ClipboardList size={15} strokeWidth={2} className="text-[var(--accent-cyan)]" /> Today {freshness}
+        <h3 className="text-[13px] font-medium text-[var(--text-secondary)] flex items-center gap-2">
+          <ClipboardList size={15} strokeWidth={2} /> Today {freshness}
         </h3>
         <span className="text-[12px] text-[var(--text-secondary)]">{doneCount} of {rows.length} done</span>
       </div>
 
       <div className="flex items-center gap-3 mb-2" aria-label={`Now ${now.label}`}>
-        <span className="text-[11px] font-semibold uppercase tracking-wider" style={{ color: '#fbbf24' }}>Now</span>
+        <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">Now</span>
         <div className="flex-1 h-px relative" style={{ background: 'var(--glass-line)' }}>
-          <div className="absolute inset-y-0 left-0" style={{ width: `${dayPct}%`, background: 'linear-gradient(90deg, rgba(251,191,36,0.2), #fbbf24)', height: 1 }} />
-          <div className="absolute -top-[3px] w-[7px] h-[7px] rounded-full" style={{ left: `calc(${dayPct}% - 3px)`, background: '#fbbf24', boxShadow: '0 0 8px rgba(251,191,36,0.8)' }} />
+          <div className="absolute inset-y-0 left-0" style={{ width: `${dayPct}%`, background: 'linear-gradient(90deg, rgba(255,255,255,0.1), rgba(255,255,255,0.7))', height: 1 }} />
+          <div className="absolute -top-[3px] w-[7px] h-[7px] rounded-full" style={{ left: `calc(${dayPct}% - 3px)`, background: 'var(--text-primary)', boxShadow: '0 0 8px rgba(255,255,255,0.7)' }} />
         </div>
-        <span className="font-mono text-[12px]" style={{ color: '#fbbf24' }}>{now.label}</span>
+        <span className="font-mono text-[12px] text-[var(--text-secondary)]">{now.label}</span>
       </div>
 
       <ul className="flex-1">
@@ -109,7 +109,7 @@ export default function TodayCard({ rows, protocols, nowLabel, nowMinutes, fresh
                 aria-label={isDone ? `Reopen ${r.title}` : `Mark ${r.title} done`}
                 className="w-[22px] h-[22px] rounded-full shrink-0 flex items-center justify-center transition-all active:scale-90"
                 style={{
-                  border: isDone ? 'none' : `1.5px solid ${r.priority === 'red' || late ? 'rgba(239,68,68,0.8)' : 'rgba(255,255,255,0.45)'}`,
+                  border: isDone ? 'none' : `1.5px solid ${r.priority === 'red' || late ? 'var(--dash-status, #fbbf24)' : 'rgba(255,255,255,0.45)'}`,
                   background: isDone ? 'var(--text-primary)' : 'transparent',
                 }}
               >
@@ -122,7 +122,7 @@ export default function TodayCard({ rows, protocols, nowLabel, nowMinutes, fresh
                 <span className="font-mono text-[11.5px] text-[var(--text-secondary)] shrink-0">${Math.round(r.amount).toLocaleString('en-US')}</span>
               )}
               <span className="font-mono text-[11.5px] shrink-0 w-[78px] text-right"
-                style={{ color: late ? '#f87171' : past ? '#fbbf24' : 'var(--text-muted)' }}>
+                style={{ color: late || past ? 'var(--dash-status, #fbbf24)' : 'var(--text-muted)' }}>
                 {isDone ? 'done' : dueText(r)}
               </span>
             </li>
@@ -131,7 +131,7 @@ export default function TodayCard({ rows, protocols, nowLabel, nowMinutes, fresh
         {protocols.map((p, i) => (
           <li key={`p-${i}`}>
             <Link href="/health" className="flex items-center gap-3 py-2 hover:bg-white/[0.02] transition-colors" style={{ borderTop: '1px solid rgba(255,255,255,0.05)' }}>
-              <span className="w-[22px] h-[22px] shrink-0 flex items-center justify-center"><Pill size={14} className="text-[#22c55e]" /></span>
+              <span className="w-[22px] h-[22px] shrink-0 flex items-center justify-center"><Pill size={14} className="text-[var(--text-muted)]" /></span>
               <span className="flex-1 min-w-0 truncate text-[14px] text-[var(--text-secondary)]">{p.name}{p.dosage ? ` · ${p.dosage}` : ''}</span>
               <span className="font-mono text-[11.5px] text-[var(--text-muted)] shrink-0 w-[78px] text-right">{p.time ?? 'today'}</span>
             </Link>
@@ -142,7 +142,7 @@ export default function TodayCard({ rows, protocols, nowLabel, nowMinutes, fresh
         )}
       </ul>
 
-      {error && <p className="text-[12px] mt-2" style={{ color: '#fca5a5' }}>{error}</p>}
+      {error && <p className="text-[12px] mt-2" style={{ color: 'var(--dash-status, #fbbf24)' }}>{error}</p>}
       <div className="flex items-center justify-between mt-3 pt-3 gap-3 flex-wrap" style={{ borderTop: '1px solid rgba(255,255,255,0.08)' }}>
         {footer}
         <Link href="/tasks" className="text-[12px] text-[var(--text-muted)] hover:text-[var(--accent-cyan)] ml-auto">All tasks →</Link>
