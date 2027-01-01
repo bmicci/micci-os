@@ -18,8 +18,8 @@ function Chip({ children, tone = 'plain' }: { children: React.ReactNode; tone?: 
   const styles: Record<string, React.CSSProperties> = {
     title: { background: 'rgba(255,255,255,0.12)', border: '1px solid var(--glass-highlight)', color: 'var(--text-primary)', fontWeight: 600 },
     plain: { background: 'rgba(255,255,255,0.05)', border: '1px solid var(--glass-line)', color: 'var(--text-secondary)' },
-    red: { background: 'rgba(239,68,68,0.10)', border: '1px solid rgba(239,68,68,0.45)', color: '#fca5a5' },
-    money: { background: 'rgba(34,197,94,0.08)', border: '1px solid rgba(34,197,94,0.4)', color: '#86efac' },
+    red: { background: 'rgba(251,191,36,0.10)', border: '1px solid rgba(251,191,36,0.45)', color: 'var(--dash-status, #fbbf24)' },
+    money: { background: 'rgba(255,255,255,0.05)', border: '1px solid var(--glass-line)', color: 'var(--text-primary)' },
   }
   return <span className="text-[12px] px-2.5 py-1 rounded-full whitespace-nowrap" style={styles[tone]}>{children}</span>
 }
@@ -78,7 +78,7 @@ export default function QuickAdd({ today }: { today: string }) {
       <form
         onSubmit={e => { e.preventDefault(); add() }}
         className="flex items-center gap-2 rounded-full pl-5 pr-1.5 py-1.5 transition-colors focus-within:border-[var(--glass-highlight)]"
-        style={{ background: 'var(--glass-bg)', border: '1px solid var(--glass-line)', backdropFilter: 'blur(var(--glass-blur)) saturate(140%)' }}
+        style={{ background: 'rgba(255,255,255,0.09)', border: '1px solid rgba(255,255,255,0.18)', backdropFilter: 'blur(28px) saturate(140%)', WebkitBackdropFilter: 'blur(28px) saturate(140%)' }}
       >
         <input
           ref={inputRef}
@@ -115,7 +115,7 @@ export default function QuickAdd({ today }: { today: string }) {
             <button type="button" onClick={undo} className="underline underline-offset-2 text-[var(--text-primary)] hover:text-[var(--accent-cyan)]">Undo</button>
           </span>
         ) : error ? (
-          <span className="text-[12.5px]" style={{ color: '#fca5a5' }}>{error}</span>
+          <span className="text-[12.5px]" style={{ color: 'var(--dash-status, #fbbf24)' }}>{error}</span>
         ) : (
           <span className="text-[12px] text-[var(--text-muted)]">Words like tomorrow, Fri, Jan 9, 3pm, $200 and ! become chips.</span>
         )}
